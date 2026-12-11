@@ -50,6 +50,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and returns that component: `null` when the URL has no such component, an integer for
   `PHP_URL_PORT`, and `false` for a URL that PHP cannot parse. With one argument it returns the
   array or `false`, as before.
+- **`generate_csrf_token`, `validate_csrf_token`** — `name` issues and checks the token of that
+  name (`XOOPS_TOKEN` by default). An invalid name (not 1 to 64 letters, digits and underscores)
+  gives an empty result and fails the check without calling XOOPS.
 
 ### Changed
 
@@ -120,6 +123,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`generate_url`, `generate_canonical_url`, `url_segment`, `social_share`, `render_alert`,
   `render_qr_code`, `render_breadcrumbs`, `render_pagination`** — invalid UTF-8 in an escaped
   value is printed as U+FFFD. Before, the value came out empty.
+- **`xo_permission`** — needs at least one of `logged_in`, `group` and `require`, and shows its
+  content only when all given conditions pass. **Breaking**: a block without a condition, with
+  an unknown parameter, or with `module_id` or `item_id` but no `require` now hides its content;
+  before, it was shown. `logged_in` is read as a boolean, and a false value hides the content.
+  An empty `group` or `require` hides the content (before, it was ignored), and `group` must be
+  a positive group id. A guest is checked as the anonymous group (`XOOPS_GROUP_ANONYMOUS`), so
+  a guest can pass `group` and `require`; before, both hid the content from guests. An
+  administrator of the module or a member of the webmasters group passes `require`, as before.
+  `item_id=0` given explicitly needs the grant on item 0 itself (before, a grant on any item
+  passed); leaving `item_id` out still accepts a grant on any item. An invalid `module_id` or
+  `item_id` hides the content.
+- **`sanitize_url`** — keeps the URL's characters (a space, a non-ASCII letter) instead of
+  deleting those outside the URL character set, and gives nothing for a URL with a control
+  character or invalid UTF-8.
+- **`obfuscate_text`** — writes one numeric entity per UTF-8 character (`&#26481;` for 東),
+  where it wrote one per byte; invalid bytes become `&#65533;`.
+- **`sanitize_string`, `sanitize_string_for_xml`** — invalid UTF-8 is printed as U+FFFD.
+  Before, the result was empty.
 
 ### Fixed
 

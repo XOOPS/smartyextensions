@@ -417,13 +417,13 @@ final class SecurityExtensionTest extends TestCase
     }
 
     #[Test]
-    public function xoPermissionReturnsContentWhenNoConstraints(): void
+    public function xoPermissionHidesContentWithoutACondition(): void
     {
         $GLOBALS['xoopsUser'] = null;
         $tpl = $this->createTemplateMock();
         $repeat = false;
-        $result = $this->ext->xoPermission([], 'Hello World', $tpl, $repeat);
-        $this->assertSame('Hello World', $result);
+        $this->assertSame('', $this->ext->xoPermission([], 'Hello World', $tpl, $repeat));
+        $this->assertSame('', $this->ext->xoPermission(['loged_in' => 1], 'Hello World', $tpl, $repeat));
     }
 
     #[Test]
@@ -466,5 +466,94 @@ final class SecurityExtensionTest extends TestCase
     private function createTemplateMock(): object
     {
         return $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+    }
+
+    #[Test]
+    public function sanitizeUrlKeepsCharactersAndRefusesControlCharacters(): void
+    {
+        $this->assertSame('https://example.com/a b/é', $this->ext->sanitizeUrl('https://example.com/a b/é'));
+        $this->assertSame('', $this->ext->sanitizeUrl("https://example.com/\x01"));
+        $this->assertSame('', $this->ext->sanitizeUrl("https://example.com/\xE9"));
+    }
+
+    #[Test]
+    public function obfuscateTextWritesOneEntityPerCharacter(): void
+    {
+        $this->assertSame('&#26481;&#97;', $this->ext->obfuscateText('東a'));
+        $this->assertSame('&#97;&#65533;', $this->ext->obfuscateText("a\xE9"));
+    }
+
+    #[Test]
+    public function sanitizedStringsReplaceInvalidUtf8(): void
+    {
+        $this->assertSame("caf\u{FFFD}", $this->ext->sanitizeString("caf\xE9"));
+        $this->assertSame("caf\u{FFFD}", $this->ext->sanitizeStringForXml("caf\xE9"));
+    }
+
+    #[Test]
+    public function xoPermissionHidesItemOrModuleIdsWithoutRequire(): void
+    {
+        $GLOBALS['xoopsUser'] = new \XoopsUser();
+        $tpl = $this->createTemplateMock();
+        $repeat = false;
+        $this->assertSame('', $this->ext->xoPermission(['logged_in' => 1, 'module_id' => 2], 'C', $tpl, $repeat));
+        $this->assertSame('', $this->ext->xoPermission(['logged_in' => 'false'], 'C', $tpl, $repeat));
+        $this->assertSame('C', $this->ext->xoPermission(['logged_in' => 'yes'], 'C', $tpl, $repeat));
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function xoPermissionChecksAGuestAsTheAnonymousGroup(): void
+    {
+        \define('XOOPS_GROUP_ANONYMOUS', 3);
+        $GLOBALS['xoopsUser'] = null;
+        $tpl = $this->createTemplateMock();
+        $repeat = false;
+        $this->assertSame('C', $this->ext->xoPermission(['group' => 3], 'C', $tpl, $repeat));
+        $this->assertSame('', $this->ext->xoPermission(['group' => 2], 'C', $tpl, $repeat));
+    }
+
+    #[Test]
+    public function xoPermissionHidesAnEmptyGroupOrRequire(): void
+    {
+        $GLOBALS['xoopsUser'] = new \XoopsUser();
+        $tpl = $this->createTemplateMock();
+        $repeat = false;
+        $this->assertSame('', $this->ext->xoPermission(['logged_in' => 1, 'group' => ''], 'C', $tpl, $repeat));
+        $this->assertSame('', $this->ext->xoPermission(['logged_in' => 1, 'require' => ''], 'C', $tpl, $repeat));
+    }
+
+    #[Test]
+    public function xoPermissionWithAnExplicitItemZeroNeedsTheGrantOnItemZero(): void
+    {
+        // Granted on some item, but not on item 0 itself.
+        $handler = new class extends \XoopsGroupPermHandler {
+            public function checkRight($gperm_name, $gperm_itemid, $gperm_groupid, $gperm_modid = 1, $trueifadmin = true)
+            {
+                return true;
+            }
+
+            public function getGroupIds($gperm_name, $gperm_itemid, $gperm_modid = 1)
+            {
+                return [];
+            }
+        };
+        $ext = new SecurityExtension(new \XoopsSecurity(), $handler);
+        $GLOBALS['xoopsUser'] = new class extends \XoopsUser {
+            public function getGroups(): array
+            {
+                return [2];
+            }
+        };
+        $tpl = $this->createTemplateMock();
+        $repeat = false;
+        $this->assertSame('C', $ext->xoPermission(['require' => 'view'], 'C', $tpl, $repeat));
+        $this->assertSame('', $ext->xoPermission(['require' => 'view', 'item_id' => 0], 'C', $tpl, $repeat));
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['xoopsUser']);
     }
 }

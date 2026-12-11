@@ -13,19 +13,30 @@ declare(strict_types=1);
 if (!class_exists('XoopsSecurity', false)) {
     class XoopsSecurity
     {
-        public function getTokenHTML(): string
+        // getTokenHTML(), check() and createToken() are untyped, matching the real
+        // \XoopsSecurity (htdocs/class/xoopssecurity.php) — see project convention on
+        // core-method override compatibility (widen/untype, never narrow).
+
+        /**
+         * @param string $name
+         * @return string
+         */
+        public function getTokenHTML($name = 'XOOPS_TOKEN')
         {
-            return '<input type="hidden" name="token" value="test-token">';
+            return '<input type="hidden" name="' . $name . '_REQUEST" value="test-token">';
         }
 
-        public function check(bool $clearIfValid = false): bool
+        /**
+         * @param bool         $clearIfValid
+         * @param string|false $token
+         * @param string       $name
+         * @return bool
+         */
+        public function check($clearIfValid = true, $token = false, $name = 'XOOPS_TOKEN')
         {
             return true;
         }
 
-        // Untyped, matching real \XoopsSecurity::createToken()'s loose signature
-        // (htdocs/class/xoopssecurity.php) — see project convention on core-method
-        // override compatibility (widen/untype, never narrow).
         public function createToken($timeout = 0, $name = 'XOOPS_TOKEN')
         {
             return 'test-token';
@@ -36,15 +47,30 @@ if (!class_exists('XoopsSecurity', false)) {
 if (!class_exists('XoopsGroupPermHandler', false)) {
     class XoopsGroupPermHandler
     {
+        // Untyped, matching the real \XoopsGroupPermHandler (htdocs/kernel/groupperm.php).
+
         /**
-         * @param string       $gperm_name
-         * @param int          $gperm_itemid
-         * @param list<string> $gperm_groupid
-         * @param int          $gperm_modid
+         * @param string                      $gperm_name
+         * @param int                         $gperm_itemid
+         * @param int|array<array-key, mixed> $gperm_groupid
+         * @param int                         $gperm_modid
+         * @param bool                        $trueifadmin
+         * @return bool
          */
-        public function checkRight(string $gperm_name, int $gperm_itemid, array $gperm_groupid, int $gperm_modid = 1): bool
+        public function checkRight($gperm_name, $gperm_itemid, $gperm_groupid, $gperm_modid = 1, $trueifadmin = true)
         {
             return false;
+        }
+
+        /**
+         * @param string $gperm_name
+         * @param int    $gperm_itemid
+         * @param int    $gperm_modid
+         * @return array<array-key, mixed>
+         */
+        public function getGroupIds($gperm_name, $gperm_itemid, $gperm_modid = 1)
+        {
+            return [];
         }
     }
 }
