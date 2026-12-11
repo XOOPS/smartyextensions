@@ -96,6 +96,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   such as `12abc`, is formatted as 0 (it gave 12). **Breaking** for a template that relied on
   two decimals: write `number_format:2`.
 
+### Fixed
+
+- **`render_alert`** — honors a false-like `dismissible` value (`false`, `0`, `no`, `off`), as a
+  template attribute passes it.
+
 ---
 
 ## [2.0.0 Beta3] — 2026-11-21

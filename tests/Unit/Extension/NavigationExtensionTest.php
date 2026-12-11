@@ -567,4 +567,17 @@ final class NavigationExtensionTest extends TestCase
         }
     }
 
+    #[Test]
+    public function renderAlertReadsAFalseLikeDismissibleValueAsFalse(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        foreach (['false', '0', 'no', 'off', false, 0] as $flag) {
+            $html = $this->ext->renderAlert(['message' => 'Saved', 'dismissible' => $flag], $tpl);
+            $this->assertStringNotContainsString('btn-close', $html, \var_export($flag, true));
+        }
+        foreach (['true', '1', 'yes', 'on', true, 1] as $flag) {
+            $html = $this->ext->renderAlert(['message' => 'Saved', 'dismissible' => $flag], $tpl);
+            $this->assertStringContainsString('btn-close', $html, \var_export($flag, true));
+        }
+    }
 }

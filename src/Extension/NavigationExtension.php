@@ -567,7 +567,7 @@ final class NavigationExtension extends AbstractExtension
     {
         $message = $params['message'] ?? '';
         $type = $params['type'] ?? 'info';
-        $dismissible = !empty($params['dismissible']);
+        $dismissible = self::booleanParam($params['dismissible'] ?? null);
 
         if ($message === '') {
             return '';
