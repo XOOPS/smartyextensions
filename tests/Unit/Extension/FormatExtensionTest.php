@@ -52,8 +52,16 @@ final class FormatExtensionTest extends TestCase
     #[Test]
     public function formatDateFormatsTimestamp(): void
     {
-        // 2024-01-01 00:00:00 UTC
-        $this->assertSame('2024-01-01', $this->ext->formatDate(1704067200, 'Y-m-d'));
+        // 2024-01-01 00:00:00 UTC; a timestamp is shown in PHP's default time zone
+        $zone = \date_default_timezone_get();
+        \date_default_timezone_set('UTC');
+        try {
+            $this->assertSame('2024-01-01', $this->ext->formatDate(1704067200, 'Y-m-d'));
+            \date_default_timezone_set('America/New_York');
+            $this->assertSame('2023-12-31', $this->ext->formatDate(1704067200, 'Y-m-d'));
+        } finally {
+            \date_default_timezone_set($zone);
+        }
     }
 
     #[Test]
@@ -100,7 +108,8 @@ final class FormatExtensionTest extends TestCase
     #[Test]
     public function numberFormatWithDefaults(): void
     {
-        $this->assertSame('1,234.50', $this->ext->numberFormat(1234.5));
+        $this->assertSame('1,235', $this->ext->numberFormat(1234.5));
+        $this->assertSame('0', $this->ext->numberFormat('12abc'));
     }
 
     #[Test]

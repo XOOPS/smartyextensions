@@ -27,6 +27,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in a fixed order.
 - **`form_input`** — `assign` (a non-empty string) stores the markup in that template variable
   and prints nothing.
+- **`FormatExtension`** — the constructor takes an optional date formatter,
+  `callable(int $timestamp, string $format): string`. `format_date` and `relative_time` pass a
+  numeric timestamp through it, so dates follow the host's calendar; XOOPS 2.7.5 passes
+  `formatTimestamp()`. `relative_time` measures the time between the two dates as the
+  formatter writes them, read in PHP's default time zone, when both parse, and takes past or
+  future from the timestamps themselves, so the hour that a change from daylight saving time
+  repeats does not turn the past into the future.
 
 ### Changed
 
@@ -81,6 +88,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   or stopped the template.
 - **`form_open`, `form_input`, `create_button`, `render_form_errors`, `display_error`** — invalid
   UTF-8 is printed as U+FFFD. Before, the value came out empty.
+- **`format_date`, `relative_time`** — without a formatter, `format_date` shows a numeric
+  timestamp in PHP's default time zone (`date.timezone`), and `relative_time` counts days,
+  months and years in that zone, so 23 hours across the change to daylight saving time can read
+  `1 day ago`. Before, both used UTC.
+- **`number_format`** — the default precision is 0 (it was 2), and a value that is not numeric,
+  such as `12abc`, is formatted as 0 (it gave 12). **Breaking** for a template that relied on
+  two decimals: write `number_format:2`.
 
 ---
 

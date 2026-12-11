@@ -81,7 +81,7 @@ Date, time, number, and display formatting.
 | `format_date` | `$date\|format_date:'Y-m-d'` | Format any date string or timestamp |
 | `relative_time` | `$ts\|relative_time` | "3 days ago" / "2 hours from now" |
 | `format_currency` | `$amount\|format_currency:'USD'` | Currency formatting with ICU/intl fallback |
-| `number_format` | `$n\|number_format:2:',':'.'` | Locale-aware number formatting |
+| `number_format` | `$n\|number_format:2:',':'.'` | Grouped number formatting (default precision 0) |
 | `bytes_format` | `$bytes\|bytes_format:1` | Human-readable file size (e.g. "1.5 MB") |
 | `format_phone_number` | `$phone\|format_phone_number` | Formats 10- or 11-digit US phone numbers |
 | `gravatar` | `$email\|gravatar:64:'mp'` | Gravatar URL for an email address |
