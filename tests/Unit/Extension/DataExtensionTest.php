@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Xoops\SmartyExtensions\Extension\DataExtension;
+use Xoops\SmartyExtensions\Test\Stubs\RecordingTemplate;
 use Xoops\SmartyExtensions\Test\Stubs\TemplateStub;
 
 #[CoversClass(DataExtension::class)]
@@ -135,8 +136,8 @@ final class DataExtensionTest extends TestCase
 
         $result = $this->ext->prettyPrintJson($data);
 
-        $this->assertStringContainsString('"name": "XOOPS"', $result);
-        $this->assertStringContainsString('"version": 2', $result);
+        $this->assertStringContainsString('&quot;name&quot;: &quot;XOOPS&quot;', $result);
+        $this->assertStringContainsString('&quot;version&quot;: 2', $result);
         $this->assertStringContainsString("\n", $result);
     }
 
@@ -147,7 +148,7 @@ final class DataExtensionTest extends TestCase
 
         $result = $this->ext->prettyPrintJson($json);
 
-        $this->assertStringContainsString('"a": 1', $result);
+        $this->assertStringContainsString('&quot;a&quot;: 1', $result);
         $this->assertStringContainsString("\n", $result);
     }
 
@@ -358,7 +359,7 @@ final class DataExtensionTest extends TestCase
     public function getSessionDataEscapesDirectOutput(): void
     {
         $_SESSION['pref'] = '<img src=x onerror="alert(1)"> & \'q\'';
-        $result = $this->ext->getSessionData(['key' => 'pref'], $this->createMock(TemplateStub::class));
+        $result = (new DataExtension(['pref']))->getSessionData(['key' => 'pref'], $this->createMock(TemplateStub::class));
         unset($_SESSION['pref']);
 
         $this->assertSame('&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#039;q&#039;', $result);
@@ -373,7 +374,7 @@ final class DataExtensionTest extends TestCase
             ->method('assign')
             ->with('p', '<b>A & B</b>');
 
-        $result = $this->ext->getSessionData(['key' => 'pref', 'assign' => 'p'], $tpl);
+        $result = (new DataExtension(['pref']))->getSessionData(['key' => 'pref', 'assign' => 'p'], $tpl);
         unset($_SESSION['pref']);
 
         $this->assertSame('', $result);
@@ -384,9 +385,10 @@ final class DataExtensionTest extends TestCase
     {
         $_SESSION['cart'] = ['item' => 1];
         $tpl = $this->createMock(TemplateStub::class);
+        $ext = new DataExtension(['cart', 'missing']);
 
-        $this->assertSame('', $this->ext->getSessionData(['key' => 'cart'], $tpl));
-        $this->assertSame('', $this->ext->getSessionData(['key' => 'missing'], $tpl));
+        $this->assertSame('', $ext->getSessionData(['key' => 'cart'], $tpl));
+        $this->assertSame('', $ext->getSessionData(['key' => 'missing'], $tpl));
         unset($_SESSION['cart']);
     }
 
@@ -394,7 +396,7 @@ final class DataExtensionTest extends TestCase
     public function getSessionDataSubstitutesInvalidUtf8(): void
     {
         $_SESSION['pref'] = "a\xFF<b>";
-        $result = $this->ext->getSessionData(['key' => 'pref'], $this->createMock(TemplateStub::class));
+        $result = (new DataExtension(['pref']))->getSessionData(['key' => 'pref'], $this->createMock(TemplateStub::class));
         unset($_SESSION['pref']);
 
         $this->assertSame("a\u{FFFD}&lt;b&gt;", $result);
@@ -432,9 +434,95 @@ final class DataExtensionTest extends TestCase
     }
 
     #[Test]
-    public function fileHelpersStillReadLocalFiles(): void
+    public function fileHelpersReadOnlyFilesBelowTheDocumentRoot(): void
     {
-        $this->assertNotSame('', $this->ext->getFileSize(__FILE__));
-        $this->assertNotSame('', $this->ext->getMimeType(__FILE__));
+        $saved = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        try {
+            $_SERVER['DOCUMENT_ROOT'] = \dirname(__DIR__);
+            $this->assertNotSame('', $this->ext->getFileSize(__FILE__));
+            $this->assertNotSame('', $this->ext->getMimeType(__FILE__));
+
+            $_SERVER['DOCUMENT_ROOT'] = \dirname(__DIR__, 2) . '/stubs';
+            $this->assertSame('', $this->ext->getFileSize(__FILE__));
+            $this->assertSame('', $this->ext->getMimeType(__FILE__));
+
+            unset($_SERVER['DOCUMENT_ROOT']);
+            $this->assertSame('', $this->ext->getFileSize(__FILE__));
+        } finally {
+            if ($saved === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $saved;
+            }
+        }
+    }
+
+    #[Test]
+    public function arrayToCsvNeedsAnIterableArrayAndAOneByteSeparator(): void
+    {
+        $tpl = new RecordingTemplate();
+        $this->assertSame('', $this->ext->arrayToCsv(['array' => 'a,b'], $tpl));
+        $this->assertSame('', $this->ext->arrayToCsv(['array' => [['a', 'b']], 'separator' => ';;'], $tpl));
+        $this->assertSame('', $this->ext->arrayToCsv(['array' => [['a', 'b']], 'separator' => 5], $tpl));
+        $this->assertSame("a;b\n", $this->ext->arrayToCsv(['array' => [['a', 'b']], 'separator' => ';'], $tpl));
+    }
+
+    #[Test]
+    public function arrayToCsvTreatsABackslashAsData(): void
+    {
+        $tpl = new RecordingTemplate();
+        $this->ext->arrayToCsv(['array' => [['a\\"b', 'c']], 'assign' => 'csv'], $tpl);
+        $this->assertSame("\"a\\\"\"b\",c\n", $tpl->assigned['csv']);
+    }
+
+    #[Test]
+    public function arrayToCsvSpreadsheetSafeQuotesFormulaCells(): void
+    {
+        $row = ['=SUM(A1)', '+1', '@cmd', ' =x', "\tTab", '-x', '-5', '-1.5', 'plain', 7];
+        $tpl = new RecordingTemplate();
+
+        $this->ext->arrayToCsv(['array' => [$row], 'spreadsheet_safe' => 'yes', 'assign' => 'safe'], $tpl);
+        $this->assertSame("'=SUM(A1),'+1,'@cmd,\"' =x\",\"'\tTab\",'-x,-5,-1.5,plain,7\n", $tpl->assigned['safe']);
+
+        $this->ext->arrayToCsv(['array' => [$row], 'assign' => 'plain'], $tpl);
+        $this->assertSame("=SUM(A1),+1,@cmd,\" =x\",\"\tTab\",-x,-5,-1.5,plain,7\n", $tpl->assigned['plain']);
+    }
+
+    #[Test]
+    public function embedPdfUsesTheDefaultSizeForAValueThatIsNoStringOrInteger(): void
+    {
+        $html = $this->ext->embedPdf(['url' => '/a.pdf', 'width' => ['800'], 'height' => 500], new RecordingTemplate());
+        $this->assertStringContainsString('width="100%" height="500"', $html);
+    }
+
+    #[Test]
+    public function escapedOutputReplacesInvalidUtf8(): void
+    {
+        $meta = $this->ext->generateMetaTags(['config' => ['description' => "caf\xE9"]], new RecordingTemplate());
+        $this->assertStringContainsString("content=\"caf\u{FFFD}\"", $meta);
+
+        $sitemap = $this->ext->generateXmlSitemap(['pages' => [['url' => "https://example.com/caf\xE9"]]], new RecordingTemplate());
+        $this->assertStringContainsString("<loc>https://example.com/caf\u{FFFD}</loc>", $sitemap);
+
+        $this->assertStringContainsString("caf\u{FFFD}", $this->ext->arrayToCsv(['array' => [["caf\xE9"]]], new RecordingTemplate()));
+    }
+
+    #[Test]
+    public function getReferrerIgnoresAHeaderThatIsNoString(): void
+    {
+        $_SERVER['HTTP_REFERER'] = ['https://example.com/'];
+        try {
+            $this->assertSame('', $this->ext->getReferrer([], new RecordingTemplate()));
+        } finally {
+            unset($_SERVER['HTTP_REFERER']);
+        }
+    }
+
+    #[Test]
+    public function arrayFilterSkipsRowsThatAreNeitherArraysNorArrayAccess(): void
+    {
+        $object = new \ArrayObject(['id' => 0]);
+        $rows = [[], 'id', new \stdClass(), ['id' => 0], ['id' => 1], $object];
+        $this->assertSame([['id' => 0], $object], $this->ext->arrayFilter($rows, 'id', 0));
     }
 }

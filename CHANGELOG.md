@@ -14,6 +14,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   anything else gives the default), `appendQuery()` sets query parameters on a URL in place,
   `isValidTokenName()` accepts 1 to 64 letters, digits and underscores, and `isDebugAudience()`
   tells whether the viewer may see debug output (see `xo_debug`).
+- **`DataExtension`** — the constructor takes the session keys that `get_session_data` may read:
+  `new DataExtension(['user_preference'])`.
+- **`array_to_csv`** — `spreadsheet_safe=true` puts `'` before a cell that a spreadsheet would
+  read as a formula (one that starts with `=`, `+`, `-` or `@`, also after spaces, or with a tab
+  or line break). A negative integer or decimal such as `-5` or `-1.5` stays as it is; other
+  text that starts with `-`, such as `-.5` or `-1e3`, gets the `'`.
+- **`base64_encode_file`** — `maxBytes` sets the largest file it encodes, 2 MiB by default. A
+  larger file gives an empty result and an `E_USER_WARNING`.
 
 ### Changed
 
@@ -25,6 +33,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is printed with U+FFFD in place of the bad bytes. Before, the value came out empty. A `media`
   value such as a number or an array is printed as `all`; before, `flush_css` stopped with a
   `TypeError`.
+- **`get_session_data`** — reads only the keys that the `DataExtension` constructor approved.
+  Any other key prints nothing and assigns `null`, so with the default constructor every key
+  does. **Breaking** for a template that read a session value: approve its key in the PHP code
+  that registers the extension.
+- **`base64_encode_file`, `get_file_size`, `get_mime_type`** — read only a regular file below
+  `XOOPS_ROOT_PATH` (the document root where it is not defined) whose real path below that root
+  has no folder or file name that starts with a dot, and not in the `xoops_data`, `xoops_lib` or
+  `vendor` folder at that root. `base64_encode_file` encodes only a file whose name ends in an
+  image, PDF, CSS, JavaScript or font extension (`gif`, `jpg`, `jpeg`, `png`, `webp`, `avif`,
+  `svg`, `ico`, `bmp`, `pdf`, `css`, `js`, `woff`, `woff2`); it does not check the content.
+  Before, `get_file_size` and `get_mime_type` read any local file, and `base64_encode_file` any
+  file below the root. With `assign`, a file that `base64_encode_file` does not encode now sets
+  the variable to `''`; before, a rejected path left it as it was.
+- **`array_to_csv`** — a backslash is written as data: `a\"b` becomes `"a\""b"`, as RFC 4180
+  reads it. A `separator` that is not one byte gives an empty result (it threw a
+  `ValueError`), as does an `array` that is not iterable.
+- **`pretty_print_json`** — escapes quotes as `&quot;`, so the result is also safe in an
+  attribute. Before, quotes were left as they were.
+- **`generate_xml_sitemap`, `generate_meta_tags`, `embed_pdf`, `get_referrer`,
+  `array_to_csv`** — invalid UTF-8 is printed as U+FFFD. Before, the value came out empty.
+  `embed_pdf` takes its default size for a `width` or `height` that is no string or integer;
+  `get_referrer` gives nothing for a referrer that is no string.
+- **`array_filter`** — skips a row that is neither an array nor `ArrayAccess`.
 
 ---
 
