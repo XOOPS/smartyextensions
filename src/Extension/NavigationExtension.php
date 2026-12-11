@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -85,7 +86,7 @@ final class NavigationExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($url);
     }
 
     /**
@@ -153,7 +154,7 @@ final class NavigationExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($result, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($result);
     }
 
     /**
@@ -175,7 +176,7 @@ final class NavigationExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($result, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($result);
     }
 
     /**
@@ -186,9 +187,14 @@ final class NavigationExtension extends AbstractExtension
      */
     public function socialShare(array $params, object $template): string
     {
-        $url = \urlencode($params['url'] ?? '');
-        $title = \urlencode($params['title'] ?? '');
+        $destination = $params['url'] ?? '';
+        $caption = $params['title'] ?? '';
         $platform = $params['platform'] ?? '';
+        if (!\is_string($destination) || !\is_string($caption) || !\is_string($platform)) {
+            return '';
+        }
+        $url = \rawurlencode($destination);
+        $title = \rawurlencode($caption);
 
         if ($url === '') {
             return '';
@@ -202,6 +208,11 @@ final class NavigationExtension extends AbstractExtension
             'email'    => 'mailto:?subject=' . $title . '&body=' . $url,
         ];
 
+        $order = $params['platforms'] ?? \array_keys($platforms);
+        $order = \is_string($order) ? \array_map('trim', \explode(',', $order)) : $order;
+        $platforms['x'] = 'https://x.com/intent/post?url=' . $url . '&text=' . $title;
+        $platforms['whatsapp'] = 'https://wa.me/?text=' . \rawurlencode(\trim($caption . ' ' . $destination));
+
         // Single platform link
         if ($platform !== '') {
             $result = $platforms[$platform] ?? '';
@@ -211,11 +222,13 @@ final class NavigationExtension extends AbstractExtension
                 return '';
             }
 
-            return \htmlspecialchars($result, ENT_QUOTES, 'UTF-8');
+            return HtmlBuilder::escape($result);
         }
 
         // Full share bar
         $labels = [
+            'x' => 'X',
+            'whatsapp' => 'WhatsApp',
             'twitter'  => 'Twitter',
             'facebook' => 'Facebook',
             'linkedin' => 'LinkedIn',
@@ -224,10 +237,16 @@ final class NavigationExtension extends AbstractExtension
         ];
 
         $html = '<div class="social-share">';
-        foreach ($platforms as $name => $link) {
-            $safeLink = \htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
+        $customLabels = \is_array($params['labels'] ?? null) ? $params['labels'] : [];
+        foreach (\is_array($order) ? $order : [] as $name) {
+            if (!\is_string($name) || !isset($platforms[$name])) {
+                continue;
+            }
+            $link = $platforms[$name];
+            $label = self::label($customLabels[$name] ?? null, $labels[$name]);
+            $safeLink = HtmlBuilder::escape($link);
             $target = $name === 'email' ? '' : ' target="_blank" rel="noopener noreferrer"';
-            $html .= '<a href="' . $safeLink . '"' . $target . ' class="share-btn share-' . $name . '">' . $labels[$name] . '</a> ';
+            $html .= '<a href="' . $safeLink . '"' . $target . ' class="share-btn share-' . $name . '">' . $label . '</a> ';
         }
         $html .= '</div>';
 
@@ -237,6 +256,11 @@ final class NavigationExtension extends AbstractExtension
         }
 
         return $html;
+    }
+
+    private static function label(mixed $value, string $fallback): string
+    {
+        return HtmlBuilder::escape(\is_string($value) ? $value : $fallback);
     }
 
     /**
@@ -265,13 +289,18 @@ final class NavigationExtension extends AbstractExtension
         $lastIndex = \count($crumbs) - 1;
 
         foreach ($crumbs as $i => $crumb) {
-            $safeLabel = \htmlspecialchars($crumb['label'], ENT_QUOTES, 'UTF-8');
+            $safeLabel = self::booleanParam($params['escapedLabels'] ?? null)
+                ? HtmlBuilder::escapeOnce($crumb['label'])
+                : HtmlBuilder::escape($crumb['label']);
 
-            if ($i === $lastIndex || $crumb['url'] === '' || !self::isSafeUrl($crumb['url'])) {
+            if (($i === $lastIndex && !self::booleanParam($params['linkLast'] ?? null)) || $crumb['url'] === '' || !self::isSafeUrl($crumb['url'])) {
                 $html .= '<li class="breadcrumb-item active" aria-current="page">' . $safeLabel . '</li>';
             } else {
-                $safeUrl = \htmlspecialchars($crumb['url'], ENT_QUOTES, 'UTF-8');
-                $html .= '<li class="breadcrumb-item"><a href="' . $safeUrl . '">' . $safeLabel . '</a></li>';
+                $safeUrl = HtmlBuilder::escape($crumb['url']);
+                $item = $i === $lastIndex
+                    ? '<li class="breadcrumb-item active" aria-current="page">'
+                    : '<li class="breadcrumb-item">';
+                $html .= $item . '<a href="' . $safeUrl . '">' . $safeLabel . '</a></li>';
             }
         }
 
@@ -385,20 +414,37 @@ final class NavigationExtension extends AbstractExtension
                 $urlPattern,
             );
 
-            return self::isSafeUrl($replaced) ? \htmlspecialchars($replaced, ENT_QUOTES, 'UTF-8') : '#';
+            return self::isSafeUrl($replaced) ? HtmlBuilder::escape($replaced) : '#';
         };
 
-        $html = '<nav aria-label="Page navigation"><ul class="pagination">';
+        $ariaLabel = self::label($params['ariaLabel'] ?? null, 'Page navigation');
+        $prevLabel = self::label($params['prevLabel'] ?? null, 'Previous');
+        $nextLabel = self::label($params['nextLabel'] ?? null, 'Next');
+        $prevText = self::label($params['prevText'] ?? null, '');
+        $prevText = $prevText === '' ? '&laquo;' : $prevText;
+        $nextText = self::label($params['nextText'] ?? null, '');
+        $nextText = $nextText === '' ? '&raquo;' : $nextText;
+        $html = '<nav aria-label="' . $ariaLabel . '"><ul class="pagination">';
+        if ($currentPage > 1 && isset($params['firstLabel'])) {
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl(1) . '">' . self::label($params['firstLabel'], '') . '</a></li>';
+        }
 
         // Previous button
         if ($currentPage > 1) {
-            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($currentPage - 1) . '" aria-label="Previous">&laquo;</a></li>';
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($currentPage - 1) . '" aria-label="' . $prevLabel . '">' . $prevText . '</a></li>';
         } else {
-            $html .= '<li class="page-item disabled"><span class="page-link">&laquo;</span></li>';
+            $html .= '<li class="page-item disabled"><span class="page-link">' . $prevText . '</span></li>';
         }
 
         // Page numbers (optionally windowed with first/last + ellipses when $window > 0)
-        foreach (self::pageList($currentPage, $totalPages, $window) as $i) {
+        $band = \min(100, \max(0, (int) \filter_var($params['band'] ?? 0, FILTER_VALIDATE_INT)));
+        if ($band > 0) {
+            $first = \intdiv($currentPage - 1, $band) * $band + 1;
+            $pages = \range($first, \min($totalPages, $first + $band - 1));
+        } else {
+            $pages = self::pageList($currentPage, $totalPages, $window);
+        }
+        foreach ($pages as $i) {
             if ($i === 0) {
                 $html .= '<li class="page-item disabled"><span class="page-link">&hellip;</span></li>';
                 continue;
@@ -411,11 +457,14 @@ final class NavigationExtension extends AbstractExtension
 
         // Next button
         if ($currentPage < $totalPages) {
-            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($currentPage + 1) . '" aria-label="Next">&raquo;</a></li>';
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($currentPage + 1) . '" aria-label="' . $nextLabel . '">' . $nextText . '</a></li>';
         } else {
-            $html .= '<li class="page-item disabled"><span class="page-link">&raquo;</span></li>';
+            $html .= '<li class="page-item disabled"><span class="page-link">' . $nextText . '</span></li>';
         }
 
+        if ($currentPage < $totalPages && isset($params['lastLabel'])) {
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($totalPages) . '">' . self::label($params['lastLabel'], '') . '</a></li>';
+        }
         $html .= '</ul></nav>';
 
         if (!empty($params['assign'])) {
@@ -495,7 +544,7 @@ final class NavigationExtension extends AbstractExtension
 
         $src = self::localQrDataUri($text, $size);
 
-        if ($src === null && !empty($params['externalFallback'])) {
+        if ($src === null && self::booleanParam($params['externalFallback'] ?? null)) {
             $src = self::QR_FALLBACK_API . '?size=' . $size . 'x' . $size . '&data=' . \rawurlencode($text);
         }
 
@@ -503,7 +552,7 @@ final class NavigationExtension extends AbstractExtension
             return '';
         }
 
-        $html = '<img src="' . \htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '" alt="QR Code" width="' . $size . '" height="' . $size . '" loading="lazy" decoding="async">';
+        $html = '<img src="' . HtmlBuilder::escape($src) . '" alt="QR Code" width="' . $size . '" height="' . $size . '" loading="lazy" decoding="async">';
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $html);
@@ -569,19 +618,21 @@ final class NavigationExtension extends AbstractExtension
         $type = $params['type'] ?? 'info';
         $dismissible = self::booleanParam($params['dismissible'] ?? null);
 
-        if ($message === '') {
+        if (!\is_string($message) || $message === '') {
             return '';
         }
 
-        $safeType = \htmlspecialchars($type, ENT_QUOTES, 'UTF-8');
-        $safeMessage = \htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
+        $safeType = HtmlBuilder::escape(\is_string($type) ? $type : 'info');
+        $safeMessage = HtmlBuilder::escape($message);
 
         $classes = 'alert alert-' . $safeType;
         $extra = '';
 
         if ($dismissible) {
             $classes .= ' alert-dismissible fade show';
-            $extra = '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+            $label = $params['closeLabel'] ?? 'Close';
+            $extra = '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="'
+                . HtmlBuilder::escape(\is_string($label) && $label !== '' ? $label : 'Close') . '"></button>';
         }
 
         $html = '<div class="' . $classes . '" role="alert">' . $safeMessage . $extra . '</div>';
@@ -599,11 +650,11 @@ final class NavigationExtension extends AbstractExtension
     /**
      * Parse a URL and return its components as an associative array.
      *
-     * @return array<string, string|int>|false
+     * @return array<string, string|int>|string|int|false|null
      */
-    public function parseUrl(string $url): array|false
+    public function parseUrl(string $url, int $component = -1): array|string|int|false|null
     {
-        return \parse_url($url);
+        return \parse_url($url, $component);
     }
 
     /**
@@ -661,7 +712,7 @@ final class NavigationExtension extends AbstractExtension
     public function linkify(string $text): string
     {
         // NUL is dropped from text by browsers but becomes U+FFFD in an href; remove it first
-        $escaped = \htmlspecialchars(\str_replace("\0", '', $text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+        $escaped = HtmlBuilder::escapeOnce(\str_replace("\0", '', $text));
 
         // Stop the URL before an escaped quote or angle bracket that followed it in the input
         return \preg_replace(

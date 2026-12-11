@@ -34,6 +34,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   formatter writes them, read in PHP's default time zone, when both parse, and takes past or
   future from the timestamps themselves, so the hour that a change from daylight saving time
   repeats does not turn the past into the future.
+- **`render_alert`** — `closeLabel` sets the close button's accessible label (`Close` by
+  default).
+- **`render_pagination`** — `ariaLabel`, `prevLabel` and `nextLabel` set the accessible labels,
+  `prevText` and `nextText` the visible link text (`&laquo;` and `&raquo;` when it is empty or
+  no string), `firstLabel` and `lastLabel` add links to the
+  first and last page, and `band` shows the pages in fixed groups of that size (up to 100).
+- **`render_breadcrumbs`** — `linkLast=true` links the current page too; `escapedLabels=true`
+  takes labels that are already HTML-escaped without escaping them twice. It keeps the entities
+  that HTML 4.01 defines (`&amp;`, `&hellip;`); others, such as `&apos;`, are escaped again.
+- **`social_share`** — `platforms` chooses and orders the links (a list or a comma-separated
+  string), `labels` sets their text, and `x` and `whatsapp` are new platforms. Without
+  `platforms`, it shows the five platforms it showed before; `x` and `whatsapp` only when named.
+- **`parse_url`** — takes a PHP `PHP_URL_*` component constant as an optional second argument
+  and returns that component: `null` when the URL has no such component, an integer for
+  `PHP_URL_PORT`, and `false` for a URL that PHP cannot parse. With one argument it returns the
+  array or `false`, as before.
 
 ### Changed
 
@@ -95,6 +111,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`number_format`** — the default precision is 0 (it was 2), and a value that is not numeric,
   such as `12abc`, is formatted as 0 (it gave 12). **Breaking** for a template that relied on
   two decimals: write `number_format:2`.
+- **`render_qr_code`** — honors a false-like `externalFallback` value (`false`, `0`, `no`,
+  `off`); only a true value lets it link the external QR service.
+- **`social_share`** — encodes the URL and title with `rawurlencode()`, so a space becomes `%20`
+  (it was `+`). A `url`, `title` or `platform` that is no string gives an empty result.
+- **`render_alert`** — prints nothing for a message that is no string, and uses `info` for a
+  type that is no string.
+- **`generate_url`, `generate_canonical_url`, `url_segment`, `social_share`, `render_alert`,
+  `render_qr_code`, `render_breadcrumbs`, `render_pagination`** — invalid UTF-8 in an escaped
+  value is printed as U+FFFD. Before, the value came out empty.
 
 ### Fixed
 

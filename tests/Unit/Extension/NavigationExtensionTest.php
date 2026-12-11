@@ -580,4 +580,79 @@ final class NavigationExtensionTest extends TestCase
             $this->assertStringContainsString('btn-close', $html, \var_export($flag, true));
         }
     }
+
+    #[Test]
+    public function socialShareEncodesSpacesAsPercent20(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $link = $this->ext->socialShare(['url' => 'https://example.com/a b', 'title' => 'A b', 'platform' => 'twitter'], $tpl);
+        $this->assertSame('https://twitter.com/intent/tweet?url=https%3A%2F%2Fexample.com%2Fa%20b&amp;text=A%20b', $link);
+        $this->assertSame('', $this->ext->socialShare(['url' => ['x'], 'platform' => 'twitter'], $tpl));
+    }
+
+    #[Test]
+    public function renderAlertNeedsAStringMessageAndType(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $this->assertSame('', $this->ext->renderAlert(['message' => ['x']], $tpl));
+        $this->assertStringContainsString('alert-info', $this->ext->renderAlert(['message' => 'Hi', 'type' => ['x']], $tpl));
+    }
+
+    #[Test]
+    public function escapedLinksReplaceInvalidUtf8(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $this->assertSame("/caf\u{FFFD}", $this->ext->generateUrl(['route' => "/caf\xE9"], $tpl));
+        $crumbs = $this->ext->renderBreadcrumbs(['items' => [['label' => "Caf\xE9", 'url' => '/a'], ['label' => 'B']]], $tpl);
+        $this->assertStringContainsString(">Caf\u{FFFD}</a>", $crumbs);
+        $pager = $this->ext->renderPagination(['totalPages' => 2, 'currentPage' => 1, 'urlPattern' => "/caf\xE9?p={page}"], $tpl);
+        $this->assertStringContainsString("href=\"/caf\u{FFFD}?p=2\"", $pager);
+    }
+
+    #[Test]
+    public function socialSharePlatformsChooseOrderAndLabelTheLinks(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $html = $this->ext->socialShare(['url' => 'https://example.com/', 'title' => 'T', 'platforms' => 'whatsapp, x', 'labels' => ['x' => 'Post']], $tpl);
+        $this->assertStringStartsWith('<div class="social-share"><a href="https://wa.me/?text=T%20https%3A%2F%2Fexample.com%2F"', $html);
+        $this->assertStringContainsString('href="https://x.com/intent/post?url=https%3A%2F%2Fexample.com%2F&amp;text=T"', $html);
+        $this->assertStringContainsString('>Post</a>', $html);
+        $this->assertStringNotContainsString('facebook', $html);
+    }
+
+    #[Test]
+    public function parseUrlReturnsOneComponentWhenAsked(): void
+    {
+        $this->assertSame('example.com', $this->ext->parseUrl('https://example.com/a?b=1', PHP_URL_HOST));
+        $this->assertSame('b=1', $this->ext->parseUrl('https://example.com/a?b=1', PHP_URL_QUERY));
+    }
+
+    #[Test]
+    public function renderPaginationShowsABandAndBoundaryLinks(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $html = $this->ext->renderPagination(
+            ['totalPages' => 30, 'currentPage' => 12, 'urlPattern' => '?p={page}', 'band' => 10, 'firstLabel' => 'First', 'lastLabel' => 'Last'],
+            $tpl,
+        );
+        $this->assertStringContainsString('<a class="page-link" href="?p=1">First</a>', $html);
+        $this->assertStringContainsString('<a class="page-link" href="?p=30">Last</a>', $html);
+        $this->assertStringContainsString('href="?p=11">11</a>', $html);
+        $this->assertStringContainsString('href="?p=20">20</a>', $html);
+        $this->assertStringNotContainsString('href="?p=21">21</a>', $html);
+        $this->assertStringNotContainsString('href="?p=10">10</a>', $html);
+    }
+
+    #[Test]
+    public function renderPaginationTakesLabelsAndLinkText(): void
+    {
+        $tpl = $this->createMock(\Xoops\SmartyExtensions\Test\Stubs\TemplateStub::class);
+        $html = $this->ext->renderPagination(
+            ['totalPages' => 3, 'currentPage' => 2, 'urlPattern' => '?p={page}', 'ariaLabel' => 'Pages', 'prevLabel' => 'Back', 'nextLabel' => 'On', 'prevText' => '<', 'nextText' => '>'],
+            $tpl,
+        );
+        $this->assertStringStartsWith('<nav aria-label="Pages">', $html);
+        $this->assertStringContainsString('href="?p=1" aria-label="Back">&lt;</a>', $html);
+        $this->assertStringContainsString('href="?p=3" aria-label="On">&gt;</a>', $html);
+    }
 }
