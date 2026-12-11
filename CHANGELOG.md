@@ -21,6 +21,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `smarty/smarty` ^4.6.1 or ^5.9.1 (it was ^4.5 or ^5.0). The Smarty releases now left out have
   known security advisories: CVE-2024-35226, CVE-2026-62992, CVE-2026-62993, CVE-2026-62996,
   CVE-2026-82531, GHSA-x8f6-7h7x-vqq8, GHSA-966m-5mq6-5q48 and GHSA-p927-2m49-9p39.
+- **`flush_css`, `flush_js`, `xoToken`** — a file name, media value or token with invalid UTF-8
+  is printed with U+FFFD in place of the bad bytes. Before, the value came out empty. A `media`
+  value such as a number or an array is printed as `all`; before, `flush_css` stopped with a
+  `TypeError`.
 
 ---
 

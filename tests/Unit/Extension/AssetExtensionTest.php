@@ -78,6 +78,21 @@ final class AssetExtensionTest extends TestCase
         $this->assertStringContainsString('media="all"', $html);
     }
 
+    #[Test]
+    public function requireCssUsesMediaAllForAValueThatIsNoString(): void
+    {
+        $this->ext->requireCss(['file' => 'number.css', 'media' => 5], $this->tpl());
+        $this->ext->requireCss(['file' => 'list.css', 'media' => ['print']], $this->tpl());
+
+        $html = $this->ext->flushCss([], $this->tpl());
+
+        $this->assertSame(
+            '<link rel="stylesheet" href="number.css" media="all">' . "\n"
+            . '<link rel="stylesheet" href="list.css" media="all">' . "\n",
+            $html,
+        );
+    }
+
     // ── require_js ──────────────────────────────────────
 
     #[Test]
@@ -343,5 +358,13 @@ final class AssetExtensionTest extends TestCase
         $this->assertArrayHasKey('require_js', $functions);
         $this->assertArrayHasKey('flush_css', $functions);
         $this->assertArrayHasKey('flush_js', $functions);
+    }
+
+    #[Test]
+    public function flushCssReplacesInvalidUtf8InAFileName(): void
+    {
+        $this->ext->requireCss(['file' => "caf\xE9.css"], $this->tpl());
+
+        $this->assertStringContainsString("href=\"caf\u{FFFD}.css\"", $this->ext->flushCss([], $this->tpl()));
     }
 }
