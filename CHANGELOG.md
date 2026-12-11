@@ -22,6 +22,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   text that starts with `-`, such as `-.5` or `-1e3`, gets the `'`.
 - **`base64_encode_file`** — `maxBytes` sets the largest file it encodes, 2 MiB by default. A
   larger file gives an empty result and an `E_USER_WARNING`.
+- **`form_open`** — also prints `accept-charset`, `novalidate`, `aria-*` and `data-*`
+  attributes. It prints its optional attributes in the order the template gives them; before,
+  in a fixed order.
+- **`form_input`** — `assign` (a non-empty string) stores the markup in that template variable
+  and prints nothing.
 
 ### Changed
 
@@ -56,6 +61,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `embed_pdf` takes its default size for a `width` or `height` that is no string or integer;
   `get_referrer` gives nothing for a referrer that is no string.
 - **`array_filter`** — skips a row that is neither an array nor `ArrayAccess`.
+- **`form_open`, `form_input`** — a boolean attribute (`disabled`, `checked`, `readonly`,
+  `required`, `multiple`, `autofocus`, `formnovalidate`, `novalidate`, `hidden`, `inert`,
+  `ismap`) is printed as its bare name when its value is true (as `booleanParam()` reads it, or
+  the attribute's own name) and left out otherwise. `form_open` prints only `novalidate` of
+  these; it leaves out the others, such as `disabled`. Before, `form_input` printed
+  `disabled="false"` as written, which a browser reads as disabled. An attribute whose value is
+  an array or object is left out, and a boolean `aria-*` value is printed as `true` or `false`.
+- **`form_open`, `form_input`, `create_button`, `display_error`** — `form_open`'s `action` and
+  `method`, `form_input`'s `type` and `name`, and `create_button`'s `label`, `type`, `class`
+  and `icon` take their default when the value is no string (`form_open` uses `post` for such
+  a `method`); `display_error` prints nothing for such a message. Other text attributes, and
+  `form_input`'s `value`, print a number as text, so `5` gives `value="5"`.
+- **`render_form_errors`** — prints nothing when `errors` is not iterable, and no field label
+  for an integer key, so a plain list of messages shows the messages alone. A field's error is
+  a message or a list of messages: an object prints its `__toString()` text, never its
+  properties, and an entry that is no scalar and has no such text (`null`, a list inside the
+  list, another object) is left out. Before, such an entry printed an empty item or `Array`,
+  or stopped the template.
+- **`form_open`, `form_input`, `create_button`, `render_form_errors`, `display_error`** — invalid
+  UTF-8 is printed as U+FFFD. Before, the value came out empty.
 
 ---
 
