@@ -7,6 +7,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`AbstractExtension`** — four protected helpers for extensions: `booleanParam()` reads a
+  template flag (`true`, `1`, `yes`, `on` and `false`, `0`, `no`, `off`, `''`, case-insensitive,
+  anything else gives the default), `appendQuery()` sets query parameters on a URL in place,
+  `isValidTokenName()` accepts 1 to 64 letters, digits and underscores, and `isDebugAudience()`
+  tells whether the viewer may see debug output (see `xo_debug`).
+
+### Changed
+
+- **Requirements** — the package requires `xoops/helpers` ^1.2 and `xoops/xmf` ^1.4, and
+  `smarty/smarty` ^4.6.1 or ^5.9.1 (it was ^4.5 or ^5.0). The Smarty releases now left out have
+  known security advisories: CVE-2024-35226, CVE-2026-62992, CVE-2026-62993, CVE-2026-62996,
+  CVE-2026-82531, GHSA-x8f6-7h7x-vqq8, GHSA-966m-5mq6-5q48 and GHSA-p927-2m49-9p39.
+
 ---
 
 ## [2.0.0 Beta3] — 2026-11-21

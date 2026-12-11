@@ -21,7 +21,7 @@ XOOPS uses `<{` and `}>` as Smarty delimiters. All examples below use these deli
 | Requirement | Version   |
 |-------------|-----------|
 | PHP         | ^8.2      |
-| Smarty      | ^4.5 or ^5.0 |
+| Smarty      | ^4.6.1 or ^5.9.1 |
 
 ---
 

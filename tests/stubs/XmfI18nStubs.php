@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Minimal stand-in for the XMF 1.5 translation engine, which this package does
- * not require. Only loaded when the real classes are not available.
+ * Minimal stand-in for the XMF 1.5 translation engine, which the required xmf 1.4
+ * does not contain. Only loaded when the real classes are not available.
  *
  * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)

@@ -49,6 +49,27 @@ if (!class_exists('XoopsGroupPermHandler', false)) {
     }
 }
 
+if (!class_exists('XoopsLogger', false)) {
+    class XoopsLogger
+    {
+        /**
+         * The configured debug audience, read as the real XoopsLogger::debugLevel() does
+         * (htdocs/class/logger/xoopslogger.php): 0 everyone, 1 members, anything else 2.
+         */
+        public static function debugLevel(): int
+        {
+            $config = $GLOBALS['xoopsConfig'] ?? null;
+            $raw = \is_array($config) ? ($config['debugLevel'] ?? null) : null;
+
+            return match ($raw) {
+                0, '0' => 0,
+                1, '1' => 1,
+                default => 2,
+            };
+        }
+    }
+}
+
 if (!class_exists('XoopsUser', false)) {
     class XoopsUser
     {
