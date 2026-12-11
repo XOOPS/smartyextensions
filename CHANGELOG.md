@@ -57,6 +57,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in `<span class="…">` in plain text, escaping the text and the class. Uses
   `Xmf\Highlighter::applyPlainText()`: it takes up to 32 different terms, and where two matches
   overlap, the one that starts first wins, and at the same place the longer term.
+- **`xoTrans`** — `attr=true` escapes the whole result for a quoted attribute, translation and
+  placeholders together.
 
 ### Changed
 
@@ -150,6 +152,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`excerpt`** — a length of 0 or less gives an empty result, and a length no longer than the
   ending gives that much of the ending. Before, such lengths cut the text from its end. Text
   that fits in the length is returned whole, also when the length is shorter than the ending.
+- **`xoTrans`** — `escape="all"` now means the same as `attr=true`. Before, it escaped only the
+  placeholder values, as any value other than a false one did. `escape` is read as
+  `booleanParam()` reads a flag, so a false spelling with spaces around it, such as `" no "`,
+  now leaves the values escaped; before, it turned escaping off. `attr` is a reserved name: an
+  `attr` attribute no longer fills an inline `{attr}` placeholder; pass that value in `params`.
 
 ### Fixed
 

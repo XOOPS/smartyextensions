@@ -743,4 +743,12 @@ final class TranslationExtensionTest extends TestCase
         $this->assertSame([], TranslationExtension::probeCollisions($clean));
         $this->assertSame([], TranslationExtension::probeCollisions(new \stdClass()));
     }
+
+    #[Test]
+    public function attrEscapesTheWholeTranslation(): void
+    {
+        $expected = 'Hello &lt;b&gt;&lt;i&gt;&lt;/b&gt;';
+        $this->assertSame($expected, $this->ext->xoTrans(['key' => '_SE_TR_HELLO', 'name' => '<i>', 'attr' => true], $this->tpl()));
+        $this->assertSame($expected, $this->ext->xoTrans(['key' => '_SE_TR_HELLO', 'name' => '<i>', 'escape' => 'all'], $this->tpl()));
+    }
 }
