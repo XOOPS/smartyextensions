@@ -20,10 +20,11 @@ final class TextExtensionTest extends TestCase
     }
 
     #[Test]
-    public function getModifiersReturnsAllSevenModifiers(): void
+    public function getModifiersReturnsAllEightModifiers(): void
     {
         $modifiers = $this->ext->getModifiers();
-        $this->assertCount(7, $modifiers);
+        $this->assertCount(8, $modifiers);
+        $this->assertArrayHasKey('highlight_plain_text', $modifiers);
         $this->assertArrayHasKey('excerpt', $modifiers);
         $this->assertArrayHasKey('truncate_words', $modifiers);
         $this->assertArrayHasKey('nl2p', $modifiers);
@@ -165,5 +166,19 @@ final class TextExtensionTest extends TestCase
     {
         $result = $this->ext->highlightText('aaa', 'a', str_repeat('x', 65));
         $this->assertSame(3, substr_count($result, 'class="highlight"'));
+    }
+
+    #[Test]
+    public function nl2pEscapesTheParagraphText(): void
+    {
+        $this->assertSame("<p>&lt;b&gt;A&lt;/b&gt; &amp; B</p>\n", $this->ext->nl2p('<b>A</b> & B'));
+    }
+
+    #[Test]
+    public function excerptHandlesLengthsUpToTheEnding(): void
+    {
+        $this->assertSame('', $this->ext->excerpt('Hello world', 0));
+        $this->assertSame('', $this->ext->excerpt('Hello world', -5));
+        $this->assertSame('..', $this->ext->excerpt('Hello world', 2));
     }
 }

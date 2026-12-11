@@ -53,6 +53,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`generate_csrf_token`, `validate_csrf_token`** — `name` issues and checks the token of that
   name (`XOOPS_TOKEN` by default). An invalid name (not 1 to 64 letters, digits and underscores)
   gives an empty result and fails the check without calling XOOPS.
+- **`highlight_plain_text`** — modifier that wraps each term (a string or a list, longest first)
+  in `<span class="…">` in plain text, escaping the text and the class. Uses
+  `Xmf\Highlighter::applyPlainText()`: it takes up to 32 different terms, and where two matches
+  overlap, the one that starts first wins, and at the same place the longer term.
 
 ### Changed
 
@@ -141,6 +145,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   where it wrote one per byte; invalid bytes become `&#65533;`.
 - **`sanitize_string`, `sanitize_string_for_xml`** — invalid UTF-8 is printed as U+FFFD.
   Before, the result was empty.
+- **`nl2p`** — escapes the text of each paragraph. **Breaking** for a template that passed HTML
+  through it: the markup is now shown as text.
+- **`excerpt`** — a length of 0 or less gives an empty result, and a length no longer than the
+  ending gives that much of the ending. Before, such lengths cut the text from its end. Text
+  that fits in the length is returned whole, also when the length is shorter than the ending.
 
 ### Fixed
 
