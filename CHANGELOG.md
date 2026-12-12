@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+---
+
+## [2.0.0 RC1] — 2026-12-12
+
 ### Added
 
 - **`AbstractExtension`** — four protected helpers for extensions: `booleanParam()` reads a
@@ -455,6 +459,7 @@ First stable release of the 1.3 line. Existing plugin behaviour is unchanged sin
 
 ---
 
+[2.0.0 RC1]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta3...v2.0.0-RC1
 [2.0.0 Beta3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta2...v2.0.0-Beta3
 [2.0.0 Beta2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta1...v2.0.0-Beta2
 [2.0.0 Beta1]: https://github.com/XOOPS/smartyextensions/compare/v1.3.0...v2.0.0-Beta1
