@@ -266,7 +266,7 @@ final class NavigationExtension extends AbstractExtension
     /**
      * Render Bootstrap 5 breadcrumb navigation.
      *
-     * Accepts either input shape (S2):
+     * Accepts either input shape:
      *  - a `url => label` map (the original form), or
      *  - the XOOPS-native list of records `[ ['link'=>url, 'title'=>label], … ]`
      *    (also accepts `url`/`label` keys), as produced by `$xoBreadCrumb`.
@@ -315,7 +315,7 @@ final class NavigationExtension extends AbstractExtension
     }
 
     /**
-     * Normalize either breadcrumb input shape to a list of ['label'=>, 'url'=>] (S2).
+     * Normalize either breadcrumb input shape to a list of ['label'=>, 'url'=>].
      *
      * @param array<mixed> $items
      * @return list<array{label: string, url: string}>
@@ -358,7 +358,7 @@ final class NavigationExtension extends AbstractExtension
     /**
      * Render Bootstrap 5 pagination controls.
      *
-     * Two input modes (S1 — XOOPS compatibility):
+     * Two input modes, for XOOPS compatibility:
      *  - Data-driven (preferred for XOOPS): pass XoopsPageNav's native values
      *    ['total' => int, 'limit' => int, 'start' => int(offset)]. totalPages and
      *    the current page are computed from them. Use the {start} placeholder in
@@ -521,7 +521,7 @@ final class NavigationExtension extends AbstractExtension
     }
 
     /**
-     * Render a QR code image tag (S5).
+     * Render a QR code image tag.
      *
      * Generates the QR code LOCALLY via chillerlan/php-qrcode (an inline SVG
      * data-URI — no external request, no privacy leak, works without GD). The

@@ -119,7 +119,7 @@ final class FormatExtension extends AbstractExtension
         $dateObj = $this->toDateTime($date);
 
         // Already-formatted display strings (e.g. XOOPS formatTimestamp output) are
-        // returned unchanged rather than re-parsed and reformatted (S3).
+        // returned unchanged rather than re-parsed and reformatted.
         if ($dateObj === null) {
             return HtmlBuilder::escape((string) $date);
         }
@@ -136,7 +136,7 @@ final class FormatExtension extends AbstractExtension
     {
         $date = $this->toDateTime($timestamp);
 
-        // A pre-formatted display string cannot be made relative — pass it through (S3).
+        // A pre-formatted display string cannot be made relative — pass it through.
         if ($date === null) {
             return HtmlBuilder::escape((string) $timestamp);
         }
@@ -169,7 +169,7 @@ final class FormatExtension extends AbstractExtension
     }
 
     /**
-     * Resolve a temporal input to a DateTimeImmutable for formatting (S3).
+     * Resolve a temporal input to a DateTimeImmutable for formatting.
      *
      * Numeric values are treated as Unix timestamps and ISO-8601-style strings
      * (YYYY-MM-DD[ T]HH:MM[:SS]) are parsed. Any other string is assumed to be an

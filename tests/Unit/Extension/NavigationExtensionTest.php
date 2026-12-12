@@ -498,7 +498,7 @@ final class NavigationExtensionTest extends TestCase
 
         $payload = 'https://x/onerror=alert(1)//';
         $corpus = [
-            // Codex round 4: quote-free markup let this become a real <script>
+            // Quote-free markup once let this become a real <script>
             '<svg><![CDATA[ > <x y="]]></svg><p title="x>" data-url=https://x/ data-note="<script>alert(1)</script>">',
             '<textarea>https://x/</textarea>',
             '<p a=b=" c="x>' . $payload . '">',

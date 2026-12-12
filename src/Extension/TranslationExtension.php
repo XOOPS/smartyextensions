@@ -17,7 +17,7 @@ use Xoops\SmartyExtensions\AbstractExtension;
  * ESCAPING (ADR-003) — deliberate exception to {@see AbstractExtension}'s
  * escape-on-direct-output contract: the resolved CATALOG STRING is always
  * emitted RAW (translated strings legitimately carry markup — 24
- * markup-bearing core constants, 99-Addendum §2.1). What the TEMPLATE passes
+ * markup-bearing core constants). What the TEMPLATE passes
  * in is escaped: the ad-hoc PLACEHOLDER VALUES and the `default=` text
  * (unless `escape=false` is passed), and a KEY that does not resolve
  * (always). The result is therefore HTML in every case, and the assigned
