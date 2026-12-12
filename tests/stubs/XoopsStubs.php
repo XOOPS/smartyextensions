@@ -148,10 +148,22 @@ if (!class_exists('XoopsModule', false)) {
             return $this->vars[$key] ?? null;
         }
 
-        /** @return array<string, mixed> */
+        /**
+         * @return array<array-key, mixed> the 'adminmenu' value given to the constructor, or, with an
+         *     'adminmenu_file', the $adminmenu that this file sets, as core's loadAdminMenu() includes it
+         */
         public function getAdminMenu(): array
         {
-            return [];
+            $file = $this->vars['adminmenu_file'] ?? null;
+            if (\is_string($file)) {
+                $adminmenu = [];
+                include $file;
+
+                return $adminmenu;
+            }
+            $menu = $this->vars['adminmenu'] ?? [];
+
+            return \is_array($menu) ? $menu : [];
         }
     }
 }
@@ -184,6 +196,22 @@ if (!class_exists('XoopsPreload', false)) {
     }
 }
 
+if (!function_exists('xoops_loadLanguage')) {
+    /**
+     * Records the call as "<domain>/<name>" in $GLOBALS['xoopsTestLanguageLoads'], then, like core,
+     * includes <root>/modules/<domain>/language/english/<name>.php once, where <root> is
+     * $GLOBALS['xoopsTestRootPath']. Without that root it loads nothing.
+     */
+    function xoops_loadLanguage(string $name, string $domain = '', ?string $language = null): mixed
+    {
+        $GLOBALS['xoopsTestLanguageLoads'][] = $domain . '/' . $name;
+        $root = $GLOBALS['xoopsTestRootPath'] ?? null;
+        $file = \is_string($root) ? $root . '/modules/' . $domain . '/language/english/' . $name . '.php' : '';
+
+        return $file !== '' && \is_file($file) ? include_once $file : false;
+    }
+}
+
 if (!function_exists('xoops_getHandler')) {
     /**
      * @return object{getUser?: callable, getByUser?: callable, getByDirname?: callable}
@@ -202,9 +230,12 @@ if (!function_exists('xoops_getHandler')) {
                 return [];
             }
 
+            /** A test registers a module as $GLOBALS['xoopsTestModules'][$dirname]. */
             public function getByDirname(string $dirname): ?XoopsModule
             {
-                return null;
+                $module = $GLOBALS['xoopsTestModules'][$dirname] ?? null;
+
+                return $module instanceof XoopsModule ? $module : null;
             }
         };
     }

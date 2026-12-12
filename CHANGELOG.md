@@ -157,11 +157,49 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `booleanParam()` reads a flag, so a false spelling with spaces around it, such as `" no "`,
   now leaves the values escaped; before, it turned escaping off. `attr` is a reserved name: an
   `attr` attribute no longer fills an inline `{attr}` placeholder; pass that value in `params`.
+- **`xo_get_config`** — gives nothing for a setting whose name marks it as secret: a name that
+  contains `pass`, `pwd`, `salt`, `secret`, `private_key`, `api_key`, `token`, `two_factor`,
+  `2fa` or `otp` (in any case, and with `_`, `-` or nothing between the words, as in `apikey`),
+  or is `adminmail`, `smtpuser` or `ldap_manager_dn`. A secret stored under another name is not
+  recognized. Such keys are removed from an array value down to 64 levels; an array nested
+  deeper becomes `null`, as does a value that is no scalar or array.
+- **`xo_module_url`** — gives nothing for an invalid module name (1 to 50 letters, digits, `_`
+  and `-`, starting with a letter or digit, and no device name such as `con` or `nul`), or for
+  a `path` whose part before `?` or `#`, taken as written after its leading slashes, holds
+  anything but ASCII letters, digits, `.`, `_`, `~`, `-` and `/`, or has a `.` or `..` segment
+  or an empty segment other than one trailing slash. **Breaking**: a template that passed a
+  path with a space, a percent sign or a non-ASCII character now gets nothing; such values
+  belong in `params`. A query or fragment in `path` is not decoded and gives nothing only with
+  a literal control character or a backslash, so `?t=%09` stays. Before, any path was appended
+  as given. With `params`, a key there replaces the same key of the path's query in place, or
+  removes it when its value gives no pair (as `null` does); the path's other pairs stay as
+  written, spaces included, and an empty field between two `&` is dropped. The pairs written
+  from `params` encode a space as `%20`; before, `params` were added as a second query, with `+`
+  for a space.
+- **`xo_render_menu`** — shows the menu only to an administrator of that module, and only links
+  that are safe; a relative link is resolved against the module's folder. **Breaking**: before,
+  anyone saw it.
+- **`xo_avatar`** — uses Gravatar only with `gravatar=true`. **Breaking**: before, an email
+  address without a stored avatar gave a Gravatar image. `size` is kept between 1 and 512, and
+  a `class` that is no string becomes `avatar`. An email of only spaces gives no Gravatar
+  image; before, it gave the image for an empty address.
+- **`xo_debug`** — shows the dump only when `debug_mode` is 1, 2 or 3 and the viewer belongs to
+  the audience of XOOPS's debug level: everyone (0), members (1) or administrators (2, the
+  default). Before, any debug mode showed it to everyone. Needs `XoopsLogger::debugLevel()`,
+  which XOOPS 2.7.5 adds: with an older core and debug mode on, a template with `xo_debug`
+  stops with an error. A `label` that is no string is shown as `debug`; before, it stopped the
+  template with a `TypeError`.
+- **`xo_module_url`, `xo_render_menu`, `xo_avatar`, `xo_debug`** — invalid UTF-8 is printed as
+  U+FFFD; in `xo_module_url` only a query or fragment of `path` can hold it. Before, the value
+  came out empty.
 
 ### Fixed
 
 - **`render_alert`** — honors a false-like `dismissible` value (`false`, `0`, `no`, `off`), as a
   template attribute passes it.
+- **`xo_render_menu`** — loads the module's `admin` and `modinfo` language files before it reads
+  the menu, so on a front-end page a menu that uses their constants, as the system module's does,
+  no longer stops the page; a menu that still fails gives an empty menu.
 
 ---
 

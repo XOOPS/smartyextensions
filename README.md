@@ -255,8 +255,8 @@ Wrappers around XOOPS globals and handlers.
 | `xo_module_url` | function | Module URL; assign stores raw, output is HTML-escaped |
 | `xo_render_block` | function | Render a XOOPS block object |
 | `xo_render_menu` | function | Module admin menu as Bootstrap nav |
-| `xo_avatar` | function | User avatar (XOOPS upload or Gravatar fallback) |
-| `xo_debug` | function | Dump variable (only outputs when `debug_mode` is active) |
+| `xo_avatar` | function | User avatar (local upload with optional Gravatar fallback) |
+| `xo_debug` | function | Dump a variable for the configured XOOPS debug audience |
 | `translate` | modifier | Resolve a XOOPS language constant (`_UPPER_CASE` name only) with string fallback |
 
 ```smarty
