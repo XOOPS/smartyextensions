@@ -13,19 +13,30 @@ declare(strict_types=1);
 if (!class_exists('XoopsSecurity', false)) {
     class XoopsSecurity
     {
-        public function getTokenHTML(): string
+        // getTokenHTML(), check() and createToken() are untyped, matching the real
+        // \XoopsSecurity (htdocs/class/xoopssecurity.php) — see project convention on
+        // core-method override compatibility (widen/untype, never narrow).
+
+        /**
+         * @param string $name
+         * @return string
+         */
+        public function getTokenHTML($name = 'XOOPS_TOKEN')
         {
-            return '<input type="hidden" name="token" value="test-token">';
+            return '<input type="hidden" name="' . $name . '_REQUEST" value="test-token">';
         }
 
-        public function check(bool $clearIfValid = false): bool
+        /**
+         * @param bool         $clearIfValid
+         * @param string|false $token
+         * @param string       $name
+         * @return bool
+         */
+        public function check($clearIfValid = true, $token = false, $name = 'XOOPS_TOKEN')
         {
             return true;
         }
 
-        // Untyped, matching real \XoopsSecurity::createToken()'s loose signature
-        // (htdocs/class/xoopssecurity.php) — see project convention on core-method
-        // override compatibility (widen/untype, never narrow).
         public function createToken($timeout = 0, $name = 'XOOPS_TOKEN')
         {
             return 'test-token';
@@ -36,15 +47,51 @@ if (!class_exists('XoopsSecurity', false)) {
 if (!class_exists('XoopsGroupPermHandler', false)) {
     class XoopsGroupPermHandler
     {
+        // Untyped, matching the real \XoopsGroupPermHandler (htdocs/kernel/groupperm.php).
+
         /**
-         * @param string       $gperm_name
-         * @param int          $gperm_itemid
-         * @param list<string> $gperm_groupid
-         * @param int          $gperm_modid
+         * @param string                      $gperm_name
+         * @param int                         $gperm_itemid
+         * @param int|array<array-key, mixed> $gperm_groupid
+         * @param int                         $gperm_modid
+         * @param bool                        $trueifadmin
+         * @return bool
          */
-        public function checkRight(string $gperm_name, int $gperm_itemid, array $gperm_groupid, int $gperm_modid = 1): bool
+        public function checkRight($gperm_name, $gperm_itemid, $gperm_groupid, $gperm_modid = 1, $trueifadmin = true)
         {
             return false;
+        }
+
+        /**
+         * @param string $gperm_name
+         * @param int    $gperm_itemid
+         * @param int    $gperm_modid
+         * @return array<array-key, mixed>
+         */
+        public function getGroupIds($gperm_name, $gperm_itemid, $gperm_modid = 1)
+        {
+            return [];
+        }
+    }
+}
+
+if (!class_exists('XoopsLogger', false)) {
+    class XoopsLogger
+    {
+        /**
+         * The configured debug audience, read as the real XoopsLogger::debugLevel() does
+         * (htdocs/class/logger/xoopslogger.php): 0 everyone, 1 members, anything else 2.
+         */
+        public static function debugLevel(): int
+        {
+            $config = $GLOBALS['xoopsConfig'] ?? null;
+            $raw = \is_array($config) ? ($config['debugLevel'] ?? null) : null;
+
+            return match ($raw) {
+                0, '0' => 0,
+                1, '1' => 1,
+                default => 2,
+            };
         }
     }
 }
@@ -101,10 +148,22 @@ if (!class_exists('XoopsModule', false)) {
             return $this->vars[$key] ?? null;
         }
 
-        /** @return array<string, mixed> */
+        /**
+         * @return array<array-key, mixed> the 'adminmenu' value given to the constructor, or, with an
+         *     'adminmenu_file', the $adminmenu that this file sets, as core's loadAdminMenu() includes it
+         */
         public function getAdminMenu(): array
         {
-            return [];
+            $file = $this->vars['adminmenu_file'] ?? null;
+            if (\is_string($file)) {
+                $adminmenu = [];
+                include $file;
+
+                return $adminmenu;
+            }
+            $menu = $this->vars['adminmenu'] ?? [];
+
+            return \is_array($menu) ? $menu : [];
         }
     }
 }
@@ -137,6 +196,22 @@ if (!class_exists('XoopsPreload', false)) {
     }
 }
 
+if (!function_exists('xoops_loadLanguage')) {
+    /**
+     * Records the call as "<domain>/<name>" in $GLOBALS['xoopsTestLanguageLoads'], then, like core,
+     * includes <root>/modules/<domain>/language/english/<name>.php once, where <root> is
+     * $GLOBALS['xoopsTestRootPath']. Without that root it loads nothing.
+     */
+    function xoops_loadLanguage(string $name, string $domain = '', ?string $language = null): mixed
+    {
+        $GLOBALS['xoopsTestLanguageLoads'][] = $domain . '/' . $name;
+        $root = $GLOBALS['xoopsTestRootPath'] ?? null;
+        $file = \is_string($root) ? $root . '/modules/' . $domain . '/language/english/' . $name . '.php' : '';
+
+        return $file !== '' && \is_file($file) ? include_once $file : false;
+    }
+}
+
 if (!function_exists('xoops_getHandler')) {
     /**
      * @return object{getUser?: callable, getByUser?: callable, getByDirname?: callable}
@@ -155,9 +230,12 @@ if (!function_exists('xoops_getHandler')) {
                 return [];
             }
 
+            /** A test registers a module as $GLOBALS['xoopsTestModules'][$dirname]. */
             public function getByDirname(string $dirname): ?XoopsModule
             {
-                return null;
+                $module = $GLOBALS['xoopsTestModules'][$dirname] ?? null;
+
+                return $module instanceof XoopsModule ? $module : null;
             }
         };
     }

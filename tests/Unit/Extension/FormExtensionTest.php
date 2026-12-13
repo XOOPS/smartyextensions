@@ -511,4 +511,75 @@ final class FormExtensionTest extends TestCase
         $this->assertStringContainsString('aria-label="Search"', $result);
         $this->assertStringContainsString('placeholder="Find"', $result);
     }
+
+    #[Test]
+    public function formInputPrintsABooleanAttributeOnlyWhenItIsTrue(): void
+    {
+        $ext = new FormExtension();
+        $this->assertStringNotContainsString('disabled', $ext->formInput(['name' => 'a', 'disabled' => 'false'], $this->tpl()));
+        $this->assertStringContainsString(' disabled', $ext->formInput(['name' => 'a', 'disabled' => 'yes'], $this->tpl()));
+        $this->assertStringNotContainsString('data-x', $ext->formInput(['name' => 'a', 'data-x' => ['y']], $this->tpl()));
+        $this->assertStringContainsString('aria-invalid="true"', $ext->formInput(['name' => 'a', 'aria-invalid' => true], $this->tpl()));
+    }
+
+    #[Test]
+    public function parametersThatAreNoStringTakeTheirDefaults(): void
+    {
+        $ext = new FormExtension();
+        $this->assertStringContainsString('method="post"', $ext->formOpen(['action' => '/a.php', 'method' => ['get']], $this->tpl()));
+        $this->assertStringContainsString('type="text"', $ext->formInput(['name' => 'a', 'type' => ['x']], $this->tpl()));
+        $this->assertStringContainsString('Button', $ext->createButton(['label' => ['x']], $this->tpl()));
+        $this->assertSame('', $ext->displayError(['message' => ['x']], $this->tpl()));
+    }
+
+    #[Test]
+    public function renderFormErrorsLabelsOnlyNamedFields(): void
+    {
+        $ext = new FormExtension();
+        $html = $ext->renderFormErrors(['errors' => ['Name is required', 'email' => 'Invalid']], $this->tpl());
+        $this->assertStringContainsString('<li>Name is required</li>', $html);
+        $this->assertStringContainsString('<li><strong>email:</strong> Invalid</li>', $html);
+        $this->assertSame('', $ext->renderFormErrors(['errors' => 'oops'], $this->tpl()));
+    }
+
+    #[Test]
+    public function formOpenPassesCharsetNovalidateAriaAndDataAttributes(): void
+    {
+        $html = (new FormExtension())->formOpen(
+            ['action' => '/a.php', 'method' => 'get', 'accept-charset' => 'UTF-8', 'novalidate' => true, 'data-role' => 'search', 'aria-label' => 'Search'],
+            $this->tpl(),
+        );
+        $this->assertStringContainsString(' accept-charset="UTF-8"', $html);
+        $this->assertStringContainsString(' novalidate', $html);
+        $this->assertStringContainsString(' data-role="search"', $html);
+        $this->assertStringContainsString(' aria-label="Search"', $html);
+    }
+
+    #[Test]
+    public function escapedFormValuesReplaceInvalidUtf8(): void
+    {
+        $ext = new FormExtension();
+        $this->assertStringContainsString("caf\u{FFFD}", $ext->displayError(['message' => "caf\xE9"], $this->tpl()));
+        $this->assertStringContainsString("name=\"caf\u{FFFD}\"", $ext->formInput(['name' => "caf\xE9"], $this->tpl()));
+        $this->assertStringContainsString("caf\u{FFFD}", $ext->createButton(['label' => "caf\xE9"], $this->tpl()));
+    }
+
+    #[Test]
+    public function unsupportedInputValuesRenderAsEmpty(): void
+    {
+        foreach ([[], new \stdClass()] as $value) {
+            self::assertStringContainsString('value=""', (new FormExtension())->formInput(['value' => $value], $this->tpl()));
+        }
+    }
+
+    #[Test]
+    public function formAttributesPreserveHiddenStateAndIgnoreBooleanCase(): void
+    {
+        $ext = new FormExtension();
+        $html = $ext->formInput(['hidden' => 'until-found', 'readonly' => 'READONLY'], $this->tpl());
+        self::assertStringContainsString(' hidden="until-found"', $html);
+        self::assertStringContainsString(' readonly', $html);
+        self::assertStringContainsString(' hidden', $ext->formInput(['hidden' => ''], $this->tpl()));
+        self::assertStringNotContainsString(' hidden', $ext->formInput(['hidden' => false], $this->tpl()));
+    }
 }

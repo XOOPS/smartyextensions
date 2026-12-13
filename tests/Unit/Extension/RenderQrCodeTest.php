@@ -11,7 +11,7 @@ use Xoops\SmartyExtensions\Extension\NavigationExtension;
 use Xoops\SmartyExtensions\Test\Stubs\TemplateStub;
 
 /**
- * Coverage for the local-first render_qr_code plugin (S5): QR codes are generated
+ * Coverage for the local-first render_qr_code plugin: QR codes are generated
  * locally via chillerlan/php-qrcode (inline SVG data-URI); the external service is
  * never used unless externalFallback=true is explicitly passed.
  */

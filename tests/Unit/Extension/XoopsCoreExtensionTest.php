@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Xoops\SmartyExtensions\Extension\XoopsCoreExtension;
+use Xoops\SmartyExtensions\Test\Stubs\RecordingTemplate;
 use Xoops\SmartyExtensions\Test\Stubs\TemplateStub;
 
 #[CoversClass(XoopsCoreExtension::class)]
@@ -245,12 +246,24 @@ final class XoopsCoreExtensionTest extends TestCase
     // ──────────────────────────────────────────────
 
     #[Test]
-    public function xoAvatarReturnsGravatarWhenEmailProvided(): void
+    public function xoAvatarReturnsGravatarOnlyWhenAsked(): void
     {
-        $result = $this->ext->xoAvatar(['email' => 'user@example.com', 'size' => 64], $this->tpl());
+        $this->assertSame('', $this->ext->xoAvatar(['email' => 'user@example.com', 'size' => 64], $this->tpl()));
+
+        $result = $this->ext->xoAvatar(['email' => 'user@example.com', 'size' => 64, 'gravatar' => true], $this->tpl());
         $this->assertStringContainsString('gravatar.com', $result);
         $this->assertStringContainsString('width="64"', $result);
         $this->assertStringContainsString('<img', $result);
+    }
+
+    #[Test]
+    public function xoAvatarClampsTheSizeAndIgnoresAClassThatIsNoString(): void
+    {
+        $big = $this->ext->xoAvatar(['email' => 'a@example.com', 'gravatar' => 'yes', 'size' => 9000, 'class' => ['x']], $this->tpl());
+        $this->assertStringContainsString('?s=512&amp;d=mp', $big);
+        $this->assertStringContainsString('class="avatar"', $big);
+        $small = $this->ext->xoAvatar(['email' => 'a@example.com', 'gravatar' => 1, 'size' => -3], $this->tpl());
+        $this->assertStringContainsString('width="1"', $small);
     }
 
     #[Test]
@@ -269,7 +282,7 @@ final class XoopsCoreExtensionTest extends TestCase
             ->method('assign')
             ->with('avatar', $this->stringContains('<img'));
 
-        $result = $this->ext->xoAvatar(['email' => 'x@example.com', 'assign' => 'avatar'], $tpl);
+        $result = $this->ext->xoAvatar(['email' => 'x@example.com', 'gravatar' => true, 'assign' => 'avatar'], $tpl);
         $this->assertSame('', $result);
     }
 
@@ -288,7 +301,7 @@ final class XoopsCoreExtensionTest extends TestCase
     #[Test]
     public function xoDebugOutputsHtmlWhenDebugModeOn(): void
     {
-        $GLOBALS['xoopsConfig'] = ['debug_mode' => 1];
+        $GLOBALS['xoopsConfig'] = ['debug_mode' => 1, 'debugLevel' => 0];
         $result = $this->ext->xoDebug(['var' => ['key' => 'value'], 'label' => 'Test'], $this->tpl());
         $this->assertStringContainsString('<details', $result);
         $this->assertStringContainsString('Test', $result);
@@ -299,11 +312,29 @@ final class XoopsCoreExtensionTest extends TestCase
     #[Test]
     public function xoDebugEscapesOutput(): void
     {
-        $GLOBALS['xoopsConfig'] = ['debug_mode' => 1];
+        $GLOBALS['xoopsConfig'] = ['debug_mode' => 1, 'debugLevel' => 0];
         $result = $this->ext->xoDebug(['var' => '<script>evil()</script>'], $this->tpl());
         $this->assertStringNotContainsString('<script>', $result);
         $this->assertStringContainsString('&lt;script&gt;', $result);
         $GLOBALS['xoopsConfig'] = null;
+    }
+
+    #[Test]
+    public function xoDebugShowsNothingOutsideTheConfiguredAudience(): void
+    {
+        $savedUser = $GLOBALS['xoopsUser'] ?? null;
+        try {
+            $GLOBALS['xoopsUser'] = new \XoopsUser();
+            $GLOBALS['xoopsConfig'] = ['debug_mode' => 1];
+            $this->assertSame('', $this->ext->xoDebug(['var' => 'x'], $this->tpl()), 'admins only by default');
+            $GLOBALS['xoopsConfig'] = ['debug_mode' => 'on', 'debugLevel' => 0];
+            $this->assertSame('', $this->ext->xoDebug(['var' => 'x'], $this->tpl()), 'debug mode must be 1 to 3');
+            $GLOBALS['xoopsConfig'] = ['debug_mode' => '2', 'debugLevel' => 1];
+            $this->assertStringContainsString('<summary><strong>debug</strong></summary>', $this->ext->xoDebug(['var' => 'x', 'label' => ['y']], $this->tpl()));
+        } finally {
+            $GLOBALS['xoopsConfig'] = null;
+            $GLOBALS['xoopsUser'] = $savedUser;
+        }
     }
 
     // ──────────────────────────────────────────────
@@ -420,5 +451,110 @@ final class XoopsCoreExtensionTest extends TestCase
     {
         $result = $this->ext->xoRenderBlock(['options' => []], $this->tpl());
         $this->assertSame('', $result);
+    }
+
+    #[Test]
+    public function xoRenderMenuShowsOnlySafeLinksToAModuleAdministrator(): void
+    {
+        $savedUser = $GLOBALS['xoopsUser'] ?? null;
+        $GLOBALS['xoopsTestModules'] = ['news' => new \XoopsModule(['mid' => 7, 'adminmenu' => [
+            ['title' => 'Index', 'link' => 'admin/index.php'],
+            ['title' => 'Bad', 'link' => 'javascript:alert(1)'],
+        ]])];
+        try {
+            $GLOBALS['xoopsUser'] = new \XoopsUser();
+            $this->assertSame('', $this->ext->xoRenderMenu(['module' => 'news'], $this->tpl()), 'a member is no module administrator');
+
+            $GLOBALS['xoopsUser'] = new class extends \XoopsUser {
+                public function isAdmin(int $moduleId = 0): bool
+                {
+                    return $moduleId === 7;
+                }
+            };
+            $menu = $this->ext->xoRenderMenu(['module' => 'news'], $this->tpl());
+            $this->assertStringContainsString('href="' . (\defined('XOOPS_URL') ? XOOPS_URL : '') . '/modules/news/admin/index.php">Index</a>', $menu);
+            $this->assertStringNotContainsString('javascript:', $menu);
+        } finally {
+            $GLOBALS['xoopsUser'] = $savedUser;
+            unset($GLOBALS['xoopsTestModules']);
+        }
+    }
+
+    private function moduleAdministrator(int $moduleId): \XoopsUser
+    {
+        return new class ($moduleId) extends \XoopsUser {
+            public function __construct(private readonly int $adminOf)
+            {
+            }
+
+            public function isAdmin(int $moduleId = 0): bool
+            {
+                return $moduleId === $this->adminOf;
+            }
+        };
+    }
+
+    #[Test]
+    public function xoRenderMenuLoadsTheModuleLanguageFilesBeforeItReadsTheMenu(): void
+    {
+        $this->assertFalse(\defined('_AM_SETESTMENU_ITEMS'), 'only the fixture module admin language file defines it');
+        $fixtures = __DIR__ . '/fixtures';
+        $GLOBALS['xoopsTestRootPath'] = $fixtures;
+        $GLOBALS['xoopsTestLanguageLoads'] = [];
+        $GLOBALS['xoopsTestModules'] = ['semenu' => new \XoopsModule(['mid' => 9, 'adminmenu_file' => $fixtures . '/modules/semenu/menu.php'])];
+        try {
+            $this->assertSame('', $this->ext->xoRenderMenu(['module' => 'semenu'], $this->tpl()), 'a guest gets an empty menu');
+            $GLOBALS['xoopsUser'] = new \XoopsUser();
+            $this->assertSame('', $this->ext->xoRenderMenu(['module' => 'semenu'], $this->tpl()), 'a member who is no module administrator gets an empty menu');
+            $this->assertSame([], $GLOBALS['xoopsTestLanguageLoads'], 'nothing is loaded for a guest or a member');
+
+            $GLOBALS['xoopsUser'] = $this->moduleAdministrator(9);
+            $menu = $this->ext->xoRenderMenu(['module' => 'semenu'], $this->tpl());
+            $this->assertSame(['semenu/admin', 'semenu/modinfo'], $GLOBALS['xoopsTestLanguageLoads']);
+            $base = (\defined('XOOPS_URL') ? XOOPS_URL : '') . '/modules/semenu/';
+            $this->assertSame(
+                '<ul class="nav"><li class="nav-item"><a class="nav-link" href="' . $base . 'admin/index.php">Home</a></li>'
+                . '<li class="nav-item"><a class="nav-link" href="' . $base . 'admin/items.php">Items</a></li></ul>',
+                $menu,
+            );
+        } finally {
+            unset($GLOBALS['xoopsTestModules'], $GLOBALS['xoopsTestRootPath'], $GLOBALS['xoopsTestLanguageLoads']);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function failingMenuFiles(): iterable
+    {
+        yield 'it throws an exception' => ['menu-throws.php'];
+        yield 'it reads an undefined constant' => ['menu-undefined-constant.php'];
+    }
+
+    #[Test]
+    #[DataProvider('failingMenuFiles')]
+    public function xoRenderMenuGivesAnEmptyMenuWhenTheMenuFileFails(string $file): void
+    {
+        $GLOBALS['xoopsTestModules'] = ['sebroken' => new \XoopsModule(['mid' => 11, 'adminmenu_file' => __DIR__ . '/fixtures/modules/sebroken/' . $file])];
+        $GLOBALS['xoopsUser'] = $this->moduleAdministrator(11);
+        try {
+            $this->assertSame('', $this->ext->xoRenderMenu(['module' => 'sebroken'], $this->tpl()));
+
+            $tpl = new RecordingTemplate();
+            $this->assertSame('', $this->ext->xoRenderMenu(['module' => 'sebroken', 'assign' => 'menu'], $tpl));
+            $this->assertSame(['menu' => ''], $tpl->assigned);
+        } finally {
+            unset($GLOBALS['xoopsTestModules']);
+        }
+    }
+
+    #[Test]
+    public function xoDebugReplacesInvalidUtf8(): void
+    {
+        try {
+            $GLOBALS['xoopsConfig'] = ['debug_mode' => 1, 'debugLevel' => 0];
+            $html = $this->ext->xoDebug(['var' => "caf\xE9", 'label' => "caf\xE9"], $this->tpl());
+            $this->assertStringContainsString("<summary><strong>caf\u{FFFD}</strong></summary>", $html);
+        } finally {
+            $GLOBALS['xoopsConfig'] = null;
+        }
     }
 }
