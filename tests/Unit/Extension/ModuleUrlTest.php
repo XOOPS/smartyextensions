@@ -119,11 +119,14 @@ final class ModuleUrlTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{mixed}>
      */
     public static function badPathProvider(): array
     {
         return [
+            'array'           => [[]],
+            'object'          => [new \stdClass()],
+            'integer'         => [123],
             'parent'          => ['../../admin/x.php'],
             'inner parent'    => ['sub/../../system/admin.php'],
             'parent last'     => ['sub/..'],
@@ -186,7 +189,7 @@ final class ModuleUrlTest extends TestCase
 
     #[Test]
     #[DataProvider('badPathProvider')]
-    public function aRefusedPathGivesNoUrl(string $path): void
+    public function aRefusedPathGivesNoUrl(mixed $path): void
     {
         self::assertSame('', self::url(['module' => 'news', 'path' => $path, 'params' => ['id' => 5]]));
         $tpl = new RecordingTemplate();
@@ -280,14 +283,18 @@ final class ModuleUrlTest extends TestCase
             $tpl->assigned['url']);
     }
 
-    /** An encoded bracket key survives a literal bracket-key replacement. */
     #[Test]
-    public function encodedBracketKeyAndReplacementBothRemain(): void
+    public function encodedBracketKeyIsReplacedOnceOrRemoved(): void
     {
         $tpl = new RecordingTemplate();
         (new XoopsCoreExtension())->xoModuleUrl([
-            'module' => 'news', 'path' => 'page?a%5Bx%5D=old', 'params' => ['a[x]' => 'new'], 'assign' => 'url',
+            'module' => 'news', 'path' => 'page?a%5Bx%5D=old&a[y]=keep&a[x]=again', 'params' => ['a[x]' => 'new'], 'assign' => 'url',
         ], $tpl);
-        self::assertSame(rtrim(XOOPS_URL, '/') . '/modules/news/page?a%5Bx%5D=old&a%5Bx%5D=new', $tpl->assigned['url']);
+        self::assertSame(rtrim(XOOPS_URL, '/') . '/modules/news/page?a%5Bx%5D=new&a[y]=keep', $tpl->assigned['url']);
+
+        (new XoopsCoreExtension())->xoModuleUrl([
+            'module' => 'news', 'path' => 'page?a%5Bx%5D=old&a[y]=keep', 'params' => ['a[x]' => null], 'assign' => 'url',
+        ], $tpl);
+        self::assertSame(rtrim(XOOPS_URL, '/') . '/modules/news/page?a[y]=keep', $tpl->assigned['url']);
     }
 }

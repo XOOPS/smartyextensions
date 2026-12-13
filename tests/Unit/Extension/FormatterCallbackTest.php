@@ -29,7 +29,7 @@ final class FormatterCallbackTest extends TestCase
             date_default_timezone_set('UTC');
             self::assertSame('2 hours ago', $formatter->relativeTime(42));
             date_default_timezone_set('America/New_York');
-            self::assertSame('1 hour ago', $formatter->relativeTime(42));
+            self::assertSame('2 hours ago', $formatter->relativeTime(42));
         } finally {
             date_default_timezone_set($zone);
         }

@@ -91,7 +91,8 @@ final class FormExtension extends AbstractExtension
     {
         $type = HtmlBuilder::escape(\is_string($params['type'] ?? null) ? $params['type'] : 'text');
         $name = HtmlBuilder::escape(\is_string($params['name'] ?? null) ? $params['name'] : '');
-        $value = HtmlBuilder::escape((string) ($params['value'] ?? ''));
+        $input = $params['value'] ?? '';
+        $value = \is_scalar($input) || $input instanceof \Stringable ? HtmlBuilder::escape((string) $input) : '';
 
         $html = '<input type="' . $type . '" name="' . $name . '" value="' . $value . '"';
 
@@ -135,13 +136,23 @@ final class FormExtension extends AbstractExtension
     private static function attribute(string $name, mixed $value): string
     {
         $booleans = ['disabled', 'checked', 'readonly', 'required', 'multiple', 'autofocus', 'formnovalidate', 'novalidate', 'hidden', 'inert', 'ismap'];
-        if (\in_array(\strtolower($name), $booleans, true)) {
-            return self::booleanParam($value, $value === $name) ? ' ' . $name : '';
+        $lower = \strtolower($name);
+        if ($lower === 'hidden' && \is_string($value)) {
+            if (\strtolower($value) === 'until-found') {
+                return ' ' . $name . '="until-found"';
+            }
+            if ($value === '') {
+                return ' ' . $name;
+            }
+        }
+        if (\in_array($lower, $booleans, true)) {
+            $named = \is_string($value) && \strtolower($value) === $lower;
+            return self::booleanParam($value, $named) ? ' ' . $name : '';
         }
         if (!\is_scalar($value)) {
             return '';
         }
-        if (\is_bool($value) && \str_starts_with(\strtolower($name), 'aria-')) {
+        if (\is_bool($value) && \str_starts_with($lower, 'aria-')) {
             $value = $value ? 'true' : 'false';
         }
         return ' ' . $name . '="' . HtmlBuilder::escape((string) $value) . '"';

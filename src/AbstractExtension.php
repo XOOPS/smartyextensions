@@ -122,7 +122,7 @@ abstract class AbstractExtension
                 continue;
             }
             $name = \urldecode(\explode('=', $pair, 2)[0]);
-            $key = \explode('[', $name, 2)[0];
+            $key = \array_key_exists($name, $params) ? $name : \explode('[', $name, 2)[0];
             if (!\array_key_exists($key, $params)) {
                 $pairs[] = $pair;
             } elseif (\array_key_exists($key, $remaining)) {
@@ -156,6 +156,9 @@ abstract class AbstractExtension
     {
         $config = $GLOBALS['xoopsConfig'] ?? [];
         if (!\is_array($config) || !\in_array($config['debug_mode'] ?? null, [1, 2, 3, '1', '2', '3'], true)) {
+            return false;
+        }
+        if (!\is_callable([\XoopsLogger::class, 'debugLevel'])) {
             return false;
         }
         $level = \XoopsLogger::debugLevel();

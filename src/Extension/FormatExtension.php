@@ -146,10 +146,11 @@ final class FormatExtension extends AbstractExtension
         // values can run backwards.
         $isFuture = $date > $now;
         if (\is_numeric($timestamp) && $this->dateFormatter !== null) {
-            // Compare both wall-clock values in the host's calendar, including DST changes.
+            // The host supplies clock readings without offsets. Avoid applying PHP's own DST rules.
+            $zone = new \DateTimeZone('UTC');
             $format = 'Y-m-d H:i:s';
-            $localDate = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)((int) $timestamp, $format));
-            $localNow = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)($now->getTimestamp(), $format));
+            $localDate = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)((int) $timestamp, $format), $zone);
+            $localNow = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)($now->getTimestamp(), $format), $zone);
             if ($localDate !== false && $localNow !== false) {
                 $date = $localDate;
                 $now = $localNow;

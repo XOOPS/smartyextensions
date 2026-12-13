@@ -260,7 +260,7 @@ final class NavigationExtension extends AbstractExtension
 
     private static function label(mixed $value, string $fallback): string
     {
-        return HtmlBuilder::escape(\is_string($value) ? $value : $fallback);
+        return HtmlBuilder::escape(\is_string($value) && \trim($value) !== '' ? $value : $fallback);
     }
 
     /**
@@ -417,6 +417,8 @@ final class NavigationExtension extends AbstractExtension
             return self::isSafeUrl($replaced) ? HtmlBuilder::escape($replaced) : '#';
         };
 
+        $firstLabel = self::label($params['firstLabel'] ?? null, '');
+        $lastLabel = self::label($params['lastLabel'] ?? null, '');
         $ariaLabel = self::label($params['ariaLabel'] ?? null, 'Page navigation');
         $prevLabel = self::label($params['prevLabel'] ?? null, 'Previous');
         $nextLabel = self::label($params['nextLabel'] ?? null, 'Next');
@@ -425,8 +427,8 @@ final class NavigationExtension extends AbstractExtension
         $nextText = self::label($params['nextText'] ?? null, '');
         $nextText = $nextText === '' ? '&raquo;' : $nextText;
         $html = '<nav aria-label="' . $ariaLabel . '"><ul class="pagination">';
-        if ($currentPage > 1 && isset($params['firstLabel'])) {
-            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl(1) . '">' . self::label($params['firstLabel'], '') . '</a></li>';
+        if ($currentPage > 1 && $firstLabel !== '') {
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl(1) . '">' . $firstLabel . '</a></li>';
         }
 
         // Previous button
@@ -462,8 +464,8 @@ final class NavigationExtension extends AbstractExtension
             $html .= '<li class="page-item disabled"><span class="page-link">' . $nextText . '</span></li>';
         }
 
-        if ($currentPage < $totalPages && isset($params['lastLabel'])) {
-            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($totalPages) . '">' . self::label($params['lastLabel'], '') . '</a></li>';
+        if ($currentPage < $totalPages && $lastLabel !== '') {
+            $html .= '<li class="page-item"><a class="page-link" href="' . $makeUrl($totalPages) . '">' . $lastLabel . '</a></li>';
         }
         $html .= '</ul></nav>';
 

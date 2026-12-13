@@ -67,14 +67,10 @@ final class SecurityExtension extends AbstractExtension
      */
     public function generateCsrfToken(array $params, object $template): string
     {
-        if ($this->security === null) {
-            return '';
-        }
         $name = $params['name'] ?? 'XOOPS_TOKEN';
-        if (!\is_string($name) || !self::isValidTokenName($name)) {
-            return '';
-        }
-        $html = $this->security->getTokenHTML($name);
+        $html = $this->security !== null && \is_string($name) && self::isValidTokenName($name)
+            ? $this->security->getTokenHTML($name)
+            : '';
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $html);

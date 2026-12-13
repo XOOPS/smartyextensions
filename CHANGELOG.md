@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `xo_module_url` rejects non-string paths and replaces or removes exact bracketed query keys without duplicating them.
+- `generate_csrf_token` clears assigned markup if the name is invalid or the security service is unavailable. Debug helpers stay silent when the logger is unavailable.
+- `relative_time` no longer applies the server's daylight saving transitions to host-formatted clock readings.
+- `form_input` renders unsupported values as empty strings. Form attributes preserve `hidden="until-found"` and accept case-insensitive boolean attribute names as values.
+- Blank share labels use platform names. Pagination omits first and last links with blank or invalid labels.
+
 ---
 
 ## [2.0.0 RC1] — 2026-12-12
@@ -35,14 +43,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `callable(int $timestamp, string $format): string`. `format_date` and `relative_time` pass a
   numeric timestamp through it, so dates follow the host's calendar; XOOPS 2.7.5 passes
   `formatTimestamp()`. `relative_time` measures the time between the two dates as the
-  formatter writes them, read in PHP's default time zone, when both parse, and takes past or
+  formatter writes them, without applying PHP's local daylight saving rules, when both parse, and takes past or
   future from the timestamps themselves, so the hour that a change from daylight saving time
   repeats does not turn the past into the future.
 - **`render_alert`** — `closeLabel` sets the close button's accessible label (`Close` by
   default).
 - **`render_pagination`** — `ariaLabel`, `prevLabel` and `nextLabel` set the accessible labels,
   `prevText` and `nextText` the visible link text (`&laquo;` and `&raquo;` when it is empty or
-  no string), `firstLabel` and `lastLabel` add links to the
+  no string), nonblank `firstLabel` and `lastLabel` strings add links to the
   first and last page, and `band` shows the pages in fixed groups of that size (up to 100).
 - **`render_breadcrumbs`** — `linkLast=true` links the current page too; `escapedLabels=true`
   takes labels that are already HTML-escaped without escaping them twice. It keeps the entities
@@ -176,7 +184,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   belong in `params`. A query or fragment in `path` is not decoded and gives nothing only with
   a literal control character or a backslash, so `?t=%09` stays. Before, any path was appended
   as given. With `params`, a key there replaces the same key of the path's query in place, or
-  removes it when its value gives no pair (as `null` does); the path's other pairs stay as
+  removes it when its value gives no pair (as `null` does). Exact bracket keys such as `a[x]` take precedence over the parent key `a`. Other pairs stay as
   written, spaces included, and an empty field between two `&` is dropped. The pairs written
   from `params` encode a space as `%20`; before, `params` were added as a second query, with `+`
   for a space.

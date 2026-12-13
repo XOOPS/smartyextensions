@@ -563,4 +563,23 @@ final class FormExtensionTest extends TestCase
         $this->assertStringContainsString("name=\"caf\u{FFFD}\"", $ext->formInput(['name' => "caf\xE9"], $this->tpl()));
         $this->assertStringContainsString("caf\u{FFFD}", $ext->createButton(['label' => "caf\xE9"], $this->tpl()));
     }
+
+    #[Test]
+    public function unsupportedInputValuesRenderAsEmpty(): void
+    {
+        foreach ([[], new \stdClass()] as $value) {
+            self::assertStringContainsString('value=""', (new FormExtension())->formInput(['value' => $value], $this->tpl()));
+        }
+    }
+
+    #[Test]
+    public function formAttributesPreserveHiddenStateAndIgnoreBooleanCase(): void
+    {
+        $ext = new FormExtension();
+        $html = $ext->formInput(['hidden' => 'until-found', 'readonly' => 'READONLY'], $this->tpl());
+        self::assertStringContainsString(' hidden="until-found"', $html);
+        self::assertStringContainsString(' readonly', $html);
+        self::assertStringContainsString(' hidden', $ext->formInput(['hidden' => ''], $this->tpl()));
+        self::assertStringNotContainsString(' hidden', $ext->formInput(['hidden' => false], $this->tpl()));
+    }
 }

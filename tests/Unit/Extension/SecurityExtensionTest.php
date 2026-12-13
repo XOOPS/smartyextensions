@@ -556,4 +556,14 @@ final class SecurityExtensionTest extends TestCase
     {
         unset($GLOBALS['xoopsUser']);
     }
+
+    #[Test]
+    public function invalidNameClearsPreviouslyAssignedToken(): void
+    {
+        $tpl = new \Xoops\SmartyExtensions\Test\Stubs\RecordingTemplate();
+        $this->ext->generateCsrfToken(['assign' => 'field'], $tpl);
+        self::assertStringContainsString('input', $tpl->assigned['field']);
+        self::assertSame('', $this->ext->generateCsrfToken(['assign' => 'field', 'name' => 'invalid-name'], $tpl));
+        self::assertSame('', $tpl->assigned['field']);
+    }
 }

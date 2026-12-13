@@ -655,4 +655,19 @@ final class NavigationExtensionTest extends TestCase
         $this->assertStringContainsString('href="?p=1" aria-label="Back">&lt;</a>', $html);
         $this->assertStringContainsString('href="?p=3" aria-label="On">&gt;</a>', $html);
     }
+
+    #[Test]
+    public function blankLabelsUsePlatformNamesAndOmitOptionalPageLinks(): void
+    {
+        $tpl = new \Xoops\SmartyExtensions\Test\Stubs\RecordingTemplate();
+        $pages = ['totalPages' => 3, 'currentPage' => 2, 'urlPattern' => '?p={page}'];
+        foreach (['', '  ', false] as $blank) {
+            $html = $this->ext->socialShare(['url' => 'https://example.com/', 'platforms' => ['x'], 'labels' => ['x' => $blank]], $tpl);
+            self::assertStringContainsString('>X</a>', $html);
+            self::assertSame(
+                $this->ext->renderPagination($pages, $tpl),
+                $this->ext->renderPagination($pages + ['firstLabel' => $blank, 'lastLabel' => $blank], $tpl),
+            );
+        }
+    }
 }

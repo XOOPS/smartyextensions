@@ -210,8 +210,9 @@ final class XoopsCoreExtension extends AbstractExtension
         $url = '';
         try {
             $dirname = PathGuard::dirname(\is_string($module) ? $module : '');
-            $path = \ltrim($params['path'] ?? '', '/');
-            if (self::staysInModule($path)) {
+            $path = $params['path'] ?? '';
+            $path = \is_string($path) ? \ltrim($path, '/') : null;
+            if ($path !== null && self::staysInModule($path)) {
                 $baseUrl = \defined('XOOPS_URL') ? \rtrim(XOOPS_URL, '/') : '';
                 $url = $baseUrl . '/modules/' . $dirname;
                 if ($path !== '') {
