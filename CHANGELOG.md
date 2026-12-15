@@ -5,19 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased]
+## [2.0.0 RC2] — 2026-12-15
 
 ### Changed
 
 - Allow `xoops/helpers` ^2.0 alongside ^1.2. Existing 1.x installations can keep their current major version.
-
-### Fixed
-
-- `xo_module_url` rejects non-string paths and replaces or removes exact bracketed query keys without duplicating them.
-- `generate_csrf_token` clears assigned markup if the name is invalid or the security service is unavailable. Debug helpers stay silent when the logger is unavailable.
-- `relative_time` no longer applies the server's daylight saving transitions to host-formatted clock readings.
-- `form_input` renders unsupported values as empty strings. Form attributes preserve `hidden="until-found"` and accept case-insensitive boolean attribute names as values.
-- Blank share labels use platform names. Pagination omits first and last links with blank or invalid labels.
 
 ---
 
@@ -211,6 +203,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `xo_module_url` rejects non-string paths and replaces or removes exact bracketed query keys without duplicating them.
+- `generate_csrf_token` clears assigned markup if the name is invalid or the security service is unavailable. Debug helpers stay silent when the logger is unavailable.
+- `relative_time` no longer applies the server's daylight saving transitions to host-formatted clock readings.
+- `form_input` renders unsupported values as empty strings. Form attributes preserve `hidden="until-found"` and accept case-insensitive boolean attribute names as values.
+- Blank share labels use platform names. Pagination omits first and last links with blank or invalid labels.
 - **`render_alert`** — honors a false-like `dismissible` value (`false`, `0`, `no`, `off`), as a
   template attribute passes it.
 - **`xo_render_menu`** — loads the module's `admin` and `modinfo` language files before it reads
@@ -471,6 +468,7 @@ First stable release of the 1.3 line. Existing plugin behaviour is unchanged sin
 
 ---
 
+[2.0.0 RC2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC1...v2.0.0-RC2
 [2.0.0 RC1]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta3...v2.0.0-RC1
 [2.0.0 Beta3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta2...v2.0.0-Beta3
 [2.0.0 Beta2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta1...v2.0.0-Beta2
