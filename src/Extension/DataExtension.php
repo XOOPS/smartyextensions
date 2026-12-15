@@ -147,7 +147,7 @@ final class DataExtension extends AbstractExtension
 
     private static function readForBase64(string $path, int $remaining): string|false
     {
-        $stream = @\fopen($path, 'rb');
+        $stream = self::openCheckedFile($path);
         if ($stream === false) {
             return false;
         }
@@ -331,12 +331,16 @@ final class DataExtension extends AbstractExtension
 
     public function getFileSize(string $file): string
     {
-        $file = self::readableFile($file);
-        if ($file === null) {
+        $path = self::readableFile($file);
+        $stream = $path === null ? false : self::openCheckedFile($path);
+        if ($stream === false) {
             return '';
         }
-
-        $size = \filesize($file);
+        try {
+            $size = \fstat($stream)['size'] ?? false;
+        } finally {
+            \fclose($stream);
+        }
         if ($size === false) {
             return '';
         }
@@ -353,12 +357,16 @@ final class DataExtension extends AbstractExtension
 
     public function getMimeType(string $file): string
     {
-        $file = self::readableFile($file);
-        if ($file === null) {
+        $path = self::readableFile($file);
+        $stream = $path === null ? false : self::openCheckedFile($path);
+        if ($stream === false) {
             return '';
         }
-
-        $mimeType = \mime_content_type($file);
+        try {
+            $mimeType = \mime_content_type($stream);
+        } finally {
+            \fclose($stream);
+        }
 
         return $mimeType !== false ? $mimeType : '';
     }
@@ -375,12 +383,40 @@ final class DataExtension extends AbstractExtension
         return \preg_replace('/<!--.*?-->/s', '', $html);
     }
 
+    /** @return resource|false */
+    private static function openCheckedFile(string $path)
+    {
+        $before = @\stat($path);
+        if (!$before) {
+            return false;
+        }
+        $stream = @\fopen($path, 'rb');
+        if ($stream === false) {
+            return false;
+        }
+
+        // Validate the opened file and refresh the path before using its contents.
+        $opened = \fstat($stream);
+        $after = self::readableFile($path) === $path ? @\stat($path) : false;
+        if (
+            $opened === false || $after === false || ($opened['mode'] & 0170000) !== 0100000
+            || $opened['dev'] !== $before['dev'] || $opened['ino'] !== $before['ino']
+            || $opened['dev'] !== $after['dev'] || $opened['ino'] !== $after['ino']
+        ) {
+            \fclose($stream);
+            return false;
+        }
+
+        return $stream;
+    }
+
     private static function readableFile(string $path): ?string
     {
         $root = \defined('XOOPS_ROOT_PATH') ? XOOPS_ROOT_PATH : ($_SERVER['DOCUMENT_ROOT'] ?? '');
         if (!self::isLocalPath($path) || !\is_string($root) || !self::isLocalPath($root)) {
             return null;
         }
+        \clearstatcache(true);
         $root = \realpath($root);
         $file = \realpath($path);
         if ($root === false || $file === false || !\is_dir($root)) {

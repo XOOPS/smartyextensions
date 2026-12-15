@@ -434,6 +434,29 @@ final class DataExtensionTest extends TestCase
     }
 
     #[Test]
+    public function fileMetadataFollowsTheOpenedFile(): void
+    {
+        $root = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $file = \tempnam(\sys_get_temp_dir(), 'asset');
+        self::assertNotFalse($file);
+        try {
+            $_SERVER['DOCUMENT_ROOT'] = \dirname($file);
+            \file_put_contents($file, 'hello');
+            self::assertSame('5 B', $this->ext->getFileSize($file));
+            \file_put_contents($file, 'hello world');
+            self::assertSame('11 B', $this->ext->getFileSize($file));
+            self::assertSame('text/plain', $this->ext->getMimeType($file));
+        } finally {
+            \unlink($file);
+            if ($root === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $root;
+            }
+        }
+    }
+
+    #[Test]
     public function fileHelpersReadOnlyFilesBelowTheDocumentRoot(): void
     {
         $saved = $_SERVER['DOCUMENT_ROOT'] ?? null;

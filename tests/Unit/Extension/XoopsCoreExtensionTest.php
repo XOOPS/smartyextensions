@@ -69,6 +69,20 @@ final class XoopsCoreExtensionTest extends TestCase
     // ──────────────────────────────────────────────
 
     #[Test]
+    public function xoGetConfigLimitsTotalWorkAcrossBranches(): void
+    {
+        $group = array_fill(0, 1024, 'value');
+        $GLOBALS['xoopsConfig'] = ['large' => [$group, $group, $group, $group], 'small' => [$group]];
+        $tpl = $this->createMock(TemplateStub::class);
+        $tpl->expects($this->once())->method('assign')->with('setting', null);
+        $this->ext->xoGetConfig(['name' => 'large', 'assign' => 'setting'], $tpl);
+
+        $tpl = $this->createMock(TemplateStub::class);
+        $tpl->expects($this->once())->method('assign')->with('setting', [$group]);
+        $this->ext->xoGetConfig(['name' => 'small', 'assign' => 'setting'], $tpl);
+    }
+
+    #[Test]
     public function xoGetConfigReturnsConfigValue(): void
     {
         $GLOBALS['xoopsConfig'] = ['sitename' => 'My XOOPS Site', 'debug_mode' => 0];

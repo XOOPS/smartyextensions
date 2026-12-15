@@ -196,6 +196,12 @@ final class TemplateRenderingTest extends TestCase
         self::assertSame('', $before);
         self::assertStringContainsString('<input type="text" name="title" value="hi"', $stored);
         self::assertStringNotContainsString('assign=', $stored);
+
+        $smarty->assign('quoted', 'a"b');
+        $direct = $smarty->fetch('string:<{form_input name="title" value=$quoted}>');
+        $assigned = $smarty->fetch('string:<{form_input name="title" value=$quoted assign="fieldHtml"}><{$fieldHtml}>');
+        self::assertStringContainsString('value="a&quot;b"', $direct);
+        self::assertSame($direct, $assigned);
     }
 
     #[Test]
@@ -241,6 +247,16 @@ final class TemplateRenderingTest extends TestCase
         self::assertSame('1', $smarty->fetch('string:<{validate_csrf_token name="valid_form_1"}>'));
         self::assertSame('', $smarty->fetch('string:<{validate_csrf_token name="invalid-name"}>'));
         self::assertSame(['valid_form_1'], $security->checkedNames);
+    }
+
+    #[Test]
+    public function missingAvatarClearsPreviousAssignment(): void
+    {
+        $smarty = $this->makeSmarty();
+        $source = 'string:<{xo_avatar email="user@example.com" gravatar=true assign="picture"}>'
+            . '<{xo_avatar assign="picture"}>[<{$picture}>]';
+
+        self::assertSame('[]', $smarty->fetch($source));
     }
 
     #[Test]
