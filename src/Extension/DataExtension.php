@@ -387,10 +387,11 @@ final class DataExtension extends AbstractExtension
     private static function openCheckedFile(string $path)
     {
         $before = @\stat($path);
-        if (!$before) {
+        if ($before === false || ($before['mode'] & 0170000) !== 0100000) {
             return false;
         }
-        $stream = @\fopen($path, 'rb');
+        // On POSIX, 'n' requests a nonblocking open before we can inspect the descriptor.
+        $stream = @\fopen($path, DIRECTORY_SEPARATOR === '/' ? 'rbn' : 'rb');
         if ($stream === false) {
             return false;
         }

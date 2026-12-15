@@ -254,9 +254,11 @@ final class TemplateRenderingTest extends TestCase
     {
         $smarty = $this->makeSmarty();
         $source = 'string:<{xo_avatar email="user@example.com" gravatar=true assign="picture"}>'
-            . '<{xo_avatar assign="picture"}>[<{$picture}>]';
+            . '[<{$picture}>]<{xo_avatar assign="picture"}>[<{$picture}>]';
 
-        self::assertSame('[]', $smarty->fetch($source));
+        $expected = $smarty->fetch('string:<{xo_avatar email="user@example.com" gravatar=true}>');
+        self::assertStringContainsString('<img src="https://www.gravatar.com/avatar/', $expected);
+        self::assertSame('[' . $expected . '][]', $smarty->fetch($source));
     }
 
     #[Test]
