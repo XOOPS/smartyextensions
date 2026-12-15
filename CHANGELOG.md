@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Allow `xoops/helpers` ^2.0 alongside ^1.2. Existing 1.x installations can keep their current major version.
+
 ### Fixed
 
 - `xo_module_url` rejects non-string paths and replaces or removes exact bracketed query keys without duplicating them.

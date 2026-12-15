@@ -3,7 +3,7 @@ on: [push, pull_request]
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }}${{ matrix.deps && format(' / {0}', matrix.deps) || '' }}${{ matrix.coverage && ' / Coverage' || '' }}
+    name: PHP ${{ matrix.php }}${{ matrix.deps && format(' / {0}', matrix.deps) || '' }}${{ matrix.helpers && format(' / Helpers {0}', matrix.helpers) || '' }}${{ matrix.coverage && ' / Coverage' || '' }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -16,7 +16,9 @@ jobs:
           # Standard tests across all supported versions
           - php: "8.2"
           - php: "8.3"
+            helpers: "1.2.1"
           - php: "8.4"
+            helpers: "2.0.x-dev"
           - php: "8.5"
           # Coverage run
           - php: "8.3"
@@ -57,6 +59,8 @@ jobs:
         run: |
           if [ "${{ matrix.deps }}" = "lowest" ]; then
             composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --no-progress
+          elif [ -n "${{ matrix.helpers }}" ]; then
+            composer update --with "xoops/helpers:${{ matrix.helpers }}" --prefer-stable --no-interaction --prefer-dist --no-progress
           else
             composer update --prefer-stable --no-interaction --prefer-dist --no-progress
           fi
