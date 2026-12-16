@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Clear the assigned template variable when `xo_avatar` has no image.
+- Limit a single configuration lookup to 4,096 array entries across all branches. An oversized setting resolves to null.
+- Use the checked open file for size, MIME type and base64 reads. Keep template asset directories under trusted control, particularly on filesystems without reliable file identifiers.
+
 ## [2.0.0 RC2] — 2026-12-15
 
 ### Changed

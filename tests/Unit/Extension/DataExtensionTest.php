@@ -434,6 +434,67 @@ final class DataExtensionTest extends TestCase
     }
 
     #[Test]
+    public function replacingThePathDoesNotRedirectAnOpenedStream(): void
+    {
+        $root = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $file = \tempnam(\sys_get_temp_dir(), 'asset');
+        self::assertNotFalse($file);
+        $stream = false;
+        try {
+            $_SERVER['DOCUMENT_ROOT'] = \dirname($file);
+            \file_put_contents($file, 'hello');
+            $open = new \ReflectionMethod(DataExtension::class, 'openCheckedFile');
+            $stream = $open->invoke(null, \realpath($file));
+            self::assertIsResource($stream);
+            if (!@\rename($file, $file . '.old')) {
+                self::markTestSkipped('The filesystem prevents renaming an open file.');
+            }
+            \file_put_contents($file, 'replacement');
+            self::assertSame(5, \fstat($stream)['size']);
+            self::assertSame('hello', \stream_get_contents($stream));
+            self::assertSame('11 B', $this->ext->getFileSize($file));
+        } finally {
+            if (\is_resource($stream)) {
+                \fclose($stream);
+            }
+            if (\is_file($file . '.old')) {
+                \unlink($file . '.old');
+            }
+            if (\is_file($file)) {
+                \unlink($file);
+            }
+            if ($root === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $root;
+            }
+        }
+    }
+
+    #[Test]
+    public function fileMetadataFollowsTheOpenedFile(): void
+    {
+        $root = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $file = \tempnam(\sys_get_temp_dir(), 'asset');
+        self::assertNotFalse($file);
+        try {
+            $_SERVER['DOCUMENT_ROOT'] = \dirname($file);
+            \file_put_contents($file, 'hello');
+            self::assertSame('5 B', $this->ext->getFileSize($file));
+            \file_put_contents($file, 'hello world');
+            self::assertSame('11 B', $this->ext->getFileSize($file));
+            self::assertSame('text/plain', $this->ext->getMimeType($file));
+        } finally {
+            \unlink($file);
+            if ($root === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $root;
+            }
+        }
+    }
+
+    #[Test]
     public function fileHelpersReadOnlyFilesBelowTheDocumentRoot(): void
     {
         $saved = $_SERVER['DOCUMENT_ROOT'] ?? null;
