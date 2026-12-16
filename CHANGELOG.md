@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0 RC3] — 2026-12-15
+
 ### Fixed
 
 - Clear the assigned template variable when `xo_avatar` has no image.
@@ -476,6 +478,7 @@ First stable release of the 1.3 line. Existing plugin behaviour is unchanged sin
 
 ---
 
+[2.0.0 RC3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC2...v2.0.0-RC3
 [2.0.0 RC2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC1...v2.0.0-RC2
 [2.0.0 RC1]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta3...v2.0.0-RC1
 [2.0.0 Beta3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta2...v2.0.0-Beta3
