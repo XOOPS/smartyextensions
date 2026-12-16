@@ -363,7 +363,8 @@ final class DataExtension extends AbstractExtension
             return '';
         }
         try {
-            $mimeType = \mime_content_type($stream);
+            // PHP accepts streams. Reopening the path would discard the descriptor checks.
+            $mimeType = \mime_content_type(/** @scrutinizer ignore-type */ $stream);
         } finally {
             \fclose($stream);
         }
@@ -405,7 +406,7 @@ final class DataExtension extends AbstractExtension
             || $opened['dev'] !== $after['dev'] || $opened['ino'] !== $after['ino']
         ) {
             \fclose($stream);
-            return false;
+            $stream = false;
         }
 
         return $stream;

@@ -93,16 +93,16 @@ final class XoopsCoreExtension extends AbstractExtension
         foreach ($value as $key => $item) {
             // Share the budget across siblings. Never return a partially filtered setting.
             if (--$remaining < 0) {
-                return null;
+                break;
             }
             if (!self::isSecretKey((string) $key)) {
                 $result[$key] = self::publicConfigValue($item, $remaining, $depth + 1);
                 if ($remaining < 0) {
-                    return null;
+                    break;
                 }
             }
         }
-        return $result;
+        return $remaining < 0 ? null : $result;
     }
 
     /**
