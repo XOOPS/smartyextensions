@@ -7,6 +7,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-16
+
+The stable release uses the same code and dependencies as RC3.
+
+### Changes since RC1
+
+- Support Helpers `^1.2 || ^2.0`. XOOPS 2.7 can stay on Helpers 1.2.1.
+- Clear a previous `xo_avatar` assignment when no image is available.
+- Return `null` for a configuration lookup that exceeds 4,096 array entries across all branches.
+- Read file size, MIME type and base64 content from the same open file that passed validation.
+
+The Smarty requirement remains `^4.6.1 || ^5.9.1`. RC3 passed consumer checks with Helpers 1.2.1 and 2.0.0-RC1 on both Smarty 4.6.1 and 5.9.1.
+
 ## [2.0.0 RC3] — 2026-12-15
 
 ### Fixed
@@ -478,6 +491,7 @@ First stable release of the 1.3 line. Existing plugin behaviour is unchanged sin
 
 ---
 
+[2.0.0]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC3...v2.0.0
 [2.0.0 RC3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC2...v2.0.0-RC3
 [2.0.0 RC2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC1...v2.0.0-RC2
 [2.0.0 RC1]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-Beta3...v2.0.0-RC1
