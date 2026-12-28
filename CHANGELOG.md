@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Allow XMF 2.0 (`^1.4 || ^2.0`). XOOPS 2.7 and 2.8 stay on XMF 1.
+
 ## [2.0.0] — 2026-12-16
 
 The stable release uses the same code and dependencies as RC3.
