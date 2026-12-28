@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
 ## [2.1.0] — 2026-12-28
 
 ### Changed
@@ -495,6 +497,7 @@ First stable release of the 1.3 line. Existing plugin behaviour is unchanged sin
 
 ---
 
+[2.1.0]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC3...v2.0.0
 [2.0.0 RC3]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC2...v2.0.0-RC3
 [2.0.0 RC2]: https://github.com/XOOPS/smartyextensions/compare/v2.0.0-RC1...v2.0.0-RC2
