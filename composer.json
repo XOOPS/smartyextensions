@@ -15,7 +15,7 @@
     "php": "^8.2",
     "smarty/smarty": "^4.6.1 || ^5.9.1",
     "xoops/helpers": "^1.2 || ^2.0",
-    "xoops/xmf": "^1.4",
+    "xoops/xmf": "^1.4 || ^2.0",
     "chillerlan/php-qrcode": "^5.0 || ^6.0"
   },
   "require-dev": {
