@@ -254,6 +254,8 @@ For the dates of a XOOPS site, `day` and `day_time` are the short way. They writ
 <{$comment.created|day_time}>
 ```
 
+Give them a Unix timestamp. A date as text, such as `2027-05-01 18:30`, has no time zone that could be changed, so it stays as it is and prints as `2027-05-01`. Outside of XOOPS, without a formatter, timestamps use the time zone of PHP.
+
 The name of a member comes from its number. It is escaped already:
 
 ```smarty
