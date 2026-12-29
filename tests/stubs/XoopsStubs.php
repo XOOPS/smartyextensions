@@ -113,6 +113,17 @@ if (!class_exists('XoopsUser', false)) {
             return $this->vars[$key] ?? null;
         }
 
+        /** Like the core: the name is escaped. */
+        public static function getUnameFromId(int $userid, int $usereal = 0, bool $linked = false): string
+        {
+            $name = [2 => 'Laura', 3 => 'Tom &amp; Ana'][$userid] ?? null;
+            if ($name === null) {
+                return 'Guest';
+            }
+
+            return $linked ? '<a href="/userinfo.php?uid=' . $userid . '">' . $name . '</a>' : $name;
+        }
+
         public function isAdmin(int $moduleId = 0): bool
         {
             return false;

@@ -40,8 +40,28 @@ final class XoopsCoreExtension extends AbstractExtension
     public function getModifiers(): array
     {
         return [
+            'member'    => $this->member(...),
             'translate' => $this->translate(...),
         ];
+    }
+
+    /**
+     * The name of a member.
+     *
+     * Usage: <{$tool.ownerId|member}>, or <{$tool.ownerId|member:'link'}> with a link to the profile
+     *
+     * @param int|string|null $id   number of the member; 0, null or an unknown number gives the name for guests
+     * @param string          $show 'link' adds the link
+     *
+     * @return string ready for HTML, empty without XOOPS
+     */
+    public function member(int|string|null $id, string $show = ''): string
+    {
+        if (!\class_exists('XoopsUser')) {
+            return '';
+        }
+
+        return (string) \XoopsUser::getUnameFromId((int) $id, 0, $show === 'link');
     }
 
     // ---------------------------------------------------------------

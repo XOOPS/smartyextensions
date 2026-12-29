@@ -57,11 +57,28 @@ final class XoopsCoreExtensionTest extends TestCase
     }
 
     #[Test]
-    public function getModifiersReturnsOneEntry(): void
+    public function getModifiersReturnsTwoEntries(): void
     {
         $modifiers = $this->ext->getModifiers();
-        $this->assertCount(1, $modifiers);
+        $this->assertCount(2, $modifiers);
+        $this->assertArrayHasKey('member', $modifiers);
         $this->assertArrayHasKey('translate', $modifiers);
+    }
+
+    #[Test]
+    public function memberGivesTheNameAndOnRequestTheLink(): void
+    {
+        $this->assertSame('Laura', $this->ext->member(2));
+        $this->assertSame('Tom &amp; Ana', $this->ext->member('3'), 'escaped once');
+        $this->assertSame('<a href="/userinfo.php?uid=2">Laura</a>', $this->ext->member(2, 'link'));
+    }
+
+    #[Test]
+    public function memberGivesTheNameForGuestsWhenNobodyHasTheNumber(): void
+    {
+        foreach ([0, null, '', 999, 'x'] as $id) {
+            $this->assertSame('Guest', $this->ext->member($id, 'link'));
+        }
     }
 
     // ──────────────────────────────────────────────
