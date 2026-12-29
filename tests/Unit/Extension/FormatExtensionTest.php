@@ -30,10 +30,12 @@ final class FormatExtensionTest extends TestCase
     }
 
     #[Test]
-    public function getModifiersReturnsSevenEntries(): void
+    public function getModifiersReturnsNineEntries(): void
     {
         $modifiers = $this->ext->getModifiers();
-        $this->assertCount(7, $modifiers);
+        $this->assertCount(9, $modifiers);
+        $this->assertArrayHasKey('day', $modifiers);
+        $this->assertArrayHasKey('day_time', $modifiers);
         $this->assertArrayHasKey('format_date', $modifiers);
         $this->assertArrayHasKey('relative_time', $modifiers);
         $this->assertArrayHasKey('format_currency', $modifiers);

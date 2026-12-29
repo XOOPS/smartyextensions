@@ -43,6 +43,8 @@ final class FormatExtension extends AbstractExtension
     public function getModifiers(): array
     {
         return [
+            'day' => $this->day(...),
+            'day_time' => $this->dayTime(...),
             'format_date' => $this->formatDate(...),
             'relative_time' => $this->relativeTime(...),
             'format_currency' => $this->formatCurrency(...),
@@ -103,6 +105,47 @@ final class FormatExtension extends AbstractExtension
         }
 
         return $year;
+    }
+
+    /**
+     * The day of a timestamp, as the site writes dates and in the time zone of the visitor.
+     *
+     * Usage: <{$tool.dueAt|day}>
+     *
+     * @param string|int|null $time Unix timestamp or date string
+     *
+     * @return string escaped for HTML, empty when there is no date (0, null or an empty text)
+     */
+    public function day(string|int|null $time): string
+    {
+        return $this->siteDate($time, 's', 'Y-m-d');
+    }
+
+    /**
+     * The day and the time of day of a timestamp, as the site writes dates and in the time zone of the visitor.
+     *
+     * Usage: <{$comment.created|day_time}>
+     *
+     * @param string|int|null $time Unix timestamp or date string
+     *
+     * @return string escaped for HTML, empty when there is no date (0, null or an empty text)
+     */
+    public function dayTime(string|int|null $time): string
+    {
+        return $this->siteDate($time, 'm', 'Y-m-d H:i');
+    }
+
+    /**
+     * @param string $siteFormat name of the format in XOOPS: s = short, m = medium
+     * @param string $phpFormat  for a date string, or without a formatter of the site
+     */
+    private function siteDate(string|int|null $time, string $siteFormat, string $phpFormat): string
+    {
+        if ($time === null || $time === '' || (\is_numeric($time) && (int) $time === 0)) {
+            return '';
+        }
+
+        return $this->formatDate($time, \is_numeric($time) && $this->dateFormatter !== null ? $siteFormat : $phpFormat);
     }
 
     /**

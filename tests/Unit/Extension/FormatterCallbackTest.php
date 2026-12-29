@@ -36,6 +36,40 @@ final class FormatterCallbackTest extends TestCase
     }
 
     #[Test]
+    public function dayAndDayTimeUseTheFormatsOfTheSite(): void
+    {
+        $site = new FormatExtension(static fn (int $timestamp, string $format): string => $format . '&' . $timestamp);
+
+        self::assertSame('s&amp;1700000000', $site->day(1700000000));
+        self::assertSame('m&amp;1700000000', $site->dayTime('1700000000'));
+        self::assertSame('2027-05-01', $site->day('2027-05-01 18:30'), 'a date string has no time zone to change');
+    }
+
+    #[Test]
+    public function dayWithoutADateIsEmpty(): void
+    {
+        $site = new FormatExtension(static fn (int $timestamp, string $format): string => 'must not be asked');
+
+        foreach ([0, '0', '', null] as $nothing) {
+            self::assertSame('', $site->day($nothing));
+            self::assertSame('', $site->dayTime($nothing));
+        }
+    }
+
+    #[Test]
+    public function dayWithoutASiteUsesTheTimeZoneOfPhp(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('UTC');
+        try {
+            self::assertSame('2023-11-14', (new FormatExtension())->day(1700000000));
+            self::assertSame('2023-11-14 22:13', (new FormatExtension())->dayTime(1700000000));
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
+    #[Test]
     public function formatDateUsesPhpsTimeZoneOrTheInjectedFormatter(): void
     {
         $ts = 1700000000; // 2023-11-14 22:13:20 UTC

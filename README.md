@@ -79,6 +79,8 @@ Date, time, number, and display formatting.
 
 | Name | Signature | Description |
 |---|---|---|
+| `day` | `$timestamp\|day` | The day, as the site writes dates and in the time zone of the visitor. Empty without a date |
+| `day_time` | `$timestamp\|day_time` | The same with the time of day |
 | `format_date` | `$date\|format_date:'Y-m-d'` | Format any date string or timestamp |
 | `relative_time` | `$ts\|relative_time` | "3 days ago" / "2 hours from now" |
 | `format_currency` | `$amount\|format_currency:'USD'` | Currency formatting with ICU/intl fallback |
@@ -258,6 +260,7 @@ Wrappers around XOOPS globals and handlers.
 | `xo_render_menu` | function | Module admin menu as Bootstrap nav |
 | `xo_avatar` | function | User avatar (local upload with optional Gravatar fallback) |
 | `xo_debug` | function | Dump a variable for the configured XOOPS debug audience |
+| `member` | modifier | Name of a member from its number; `member:'link'` adds the link to the profile |
 | `translate` | modifier | Resolve a XOOPS language constant (`_UPPER_CASE` name only) with string fallback |
 
 ```smarty
@@ -371,7 +374,7 @@ This prevents double-escaping while maintaining XSS safety at every output point
 
 HTML escaping protects element text and **quoted** attributes only. Always quote attributes (`title="<{$n|number_format}>"`); a space in an unquoted value starts a new attribute. JavaScript, CSS and URL contexts need their own encoding.
 
-Several modifiers also return HTML-escaped text: `format_date`, `relative_time`, `format_currency`, `number_format`, `format_phone_number`, `mask_email`, `sanitize_url` and `pretty_print_json`. The same applies to `datetime_diff` when it prints directly. If Smarty's `$escape_html` is on, print them with `nofilter` (`<{$price|number_format:2:'.':"'" nofilter}>`), or the escaping is applied twice. Don't pipe them into `|escape:'url'` or `|escape:'javascript'`. In those contexts, format the value in PHP or with Smarty's built-in `date_format`.
+Several modifiers also return HTML-escaped text: `member`, `day`, `day_time`, `format_date`, `relative_time`, `format_currency`, `number_format`, `format_phone_number`, `mask_email`, `sanitize_url` and `pretty_print_json`. The same applies to `datetime_diff` when it prints directly. If Smarty's `$escape_html` is on, print them with `nofilter` (`<{$price|number_format:2:'.':"'" nofilter}>`), or the escaping is applied twice. Don't pipe them into `|escape:'url'` or `|escape:'javascript'`. In those contexts, format the value in PHP or with Smarty's built-in `date_format`.
 
 ---
 
@@ -418,7 +421,7 @@ For count displays use `number_format:0`. Templates expecting the previous two d
 | --- | --- |
 | Plain display data, escape at the destination | `excerpt`, `truncate_words`, `reading_time`, `pluralize`, `bytes_format`, `strip_protocol`, `slugify`, `youtube_id`, `sanitize_filename`, `hash_string`, `get_file_size`, `get_mime_type` |
 | Raw URL | `gravatar` |
-| Escaped HTML display text | `format_date`, `relative_time`, `format_currency`, `number_format`, `format_phone_number`, `mask_email`, `sanitize_string`, `obfuscate_text` (numeric entities), `sanitize_url` (validated, quoted attribute), `pretty_print_json` (element text) |
+| Escaped HTML display text | `member`, `day`, `day_time`, `format_date`, `relative_time`, `format_currency`, `number_format`, `format_phone_number`, `mask_email`, `sanitize_string`, `obfuscate_text` (numeric entities), `sanitize_url` (validated, quoted attribute), `pretty_print_json` (element text) |
 | Escaped XML data | `sanitize_string_for_xml` |
 | Generated HTML from plain-text input | `nl2p`, `linkify`, `highlight_plain_text` (one literal term or a list, longest term first) |
 | Caller or catalog owns the markup | `highlight_text` (trusted HTML only), `strip_html_comments`, `translate` (raw constant or fallback), `xoTrans` (trusted catalog or escaped missing key) |
