@@ -53,10 +53,14 @@ final class XoopsCoreExtension extends AbstractExtension
      * @param int|string|null $id   number of the member; 0, null or an unknown number gives the name for guests
      * @param string          $show 'link' adds the link
      *
-     * @return string ready for HTML
+     * @return string ready for HTML, empty without XOOPS
      */
     public function member(int|string|null $id, string $show = ''): string
     {
+        if (!\class_exists('XoopsUser')) {
+            return '';
+        }
+
         return (string) \XoopsUser::getUnameFromId((int) $id, 0, $show === 'link');
     }
 

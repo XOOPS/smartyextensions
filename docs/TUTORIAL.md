@@ -244,6 +244,25 @@ FormatExtension handles display formatting for dates, numbers, and currency.
 
 ### Date formatting
 
+For the dates of a XOOPS site, `day` and `day_time` are the short way. They write the date as the site does, in the time zone of the visitor, and print nothing when there is no date:
+
+```smarty
+<{* The day only *}>
+<{$tool.dueAt|day}>
+
+<{* With the time of day *}>
+<{$comment.created|day_time}>
+```
+
+The name of a member comes from its number. It is escaped already:
+
+```smarty
+<{$tool.ownerId|member}>
+
+<{* With a link to the profile *}>
+<{$tool.ownerId|member:'link'}>
+```
+
 The `format_date` modifier accepts a date string or Unix timestamp:
 
 ```smarty

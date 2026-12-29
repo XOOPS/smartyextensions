@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `member` gives the name of a member: `<{$tool.ownerId|member}>`, or with a link to the profile: `<{$tool.ownerId|member:'link'}>`.
-- `day` and `day_time` show a timestamp as the site writes dates, in the time zone of the visitor: `<{$tool.dueAt|day}>`. Without a date they stay empty.
+- `day` and `day_time` show a timestamp as the site writes dates, in the time zone of the visitor: `<{$tool.dueAt|day}>`. Without a date they stay empty. Outside of XOOPS, without a formatter, they use the time zone of PHP.
 
 ## [2.1.0] — 2026-12-28
 

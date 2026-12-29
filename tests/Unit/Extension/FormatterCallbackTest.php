@@ -60,10 +60,10 @@ final class FormatterCallbackTest extends TestCase
     public function dayWithoutASiteUsesTheTimeZoneOfPhp(): void
     {
         $zone = date_default_timezone_get();
-        date_default_timezone_set('UTC');
+        date_default_timezone_set('Asia/Tokyo'); // It is the next day there already.
         try {
-            self::assertSame('2023-11-14', (new FormatExtension())->day(1700000000));
-            self::assertSame('2023-11-14 22:13', (new FormatExtension())->dayTime(1700000000));
+            self::assertSame('2023-11-15', (new FormatExtension())->day(1700000000));
+            self::assertSame('2023-11-15 07:13', (new FormatExtension())->dayTime(1700000000));
         } finally {
             date_default_timezone_set($zone);
         }

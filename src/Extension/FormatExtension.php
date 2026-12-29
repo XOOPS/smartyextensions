@@ -109,6 +109,7 @@ final class FormatExtension extends AbstractExtension
 
     /**
      * The day of a timestamp, as the site writes dates and in the time zone of the visitor.
+     * The formatter of the constructor takes care of both. Without it: Y-m-d in the time zone of PHP.
      *
      * Usage: <{$tool.dueAt|day}>
      *
@@ -123,6 +124,7 @@ final class FormatExtension extends AbstractExtension
 
     /**
      * The day and the time of day of a timestamp, as the site writes dates and in the time zone of the visitor.
+     * The formatter of the constructor takes care of both. Without it: Y-m-d H:i in the time zone of PHP.
      *
      * Usage: <{$comment.created|day_time}>
      *

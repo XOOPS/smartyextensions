@@ -79,7 +79,7 @@ Date, time, number, and display formatting.
 
 | Name | Signature | Description |
 |---|---|---|
-| `day` | `$timestamp\|day` | The day, as the site writes dates and in the time zone of the visitor. Empty without a date |
+| `day` | `$timestamp\|day` | The day, as the site writes dates and in the time zone of the visitor. Empty without a date. XOOPS passes the formatter for this; without one it is `Y-m-d` in the time zone of PHP |
 | `day_time` | `$timestamp\|day_time` | The same with the time of day |
 | `format_date` | `$date\|format_date:'Y-m-d'` | Format any date string or timestamp |
 | `relative_time` | `$ts\|relative_time` | "3 days ago" / "2 hours from now" |
